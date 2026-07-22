@@ -4,13 +4,18 @@ void FanController::begin()
 {
     pwm.begin();
     tach.begin();
+    communicationMonitor.begin();
 
-    setDutyCycle(0);
+    setDutyCycle(100.0f);
 }
 
 void FanController::update()
 {
     tach.update();
+
+    if(communicationMonitor.isTimedOut()) {
+        pwm.setDutyCycle(100.0f);
+    }
 }
 
 void FanController::setDutyCycle(float duty)
@@ -33,4 +38,9 @@ uint32_t FanController::getRawRPM() const
 uint32_t FanController::getFilteredRPM() const
 {
     return tach.getFilteredRPM();
+}
+
+void FanController::communicationReceived()
+{
+    communicationMonitor.feed();
 }

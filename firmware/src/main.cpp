@@ -16,20 +16,15 @@ void setup()
 
 void loop()
 {
-    serial.update();
     fan.update();
 
-    static uint32_t lastPrint = 0;
+    static uint32_t last = 0;
 
-    if (millis() - lastPrint >= 1000)
+    if (millis() - last > 500)
     {
-        lastPrint = millis();
+        last = millis();
 
-        Serial.print("Duty: ");
-        Serial.print(fan.getDutyCycle());
-        Serial.print("%");
-
-        Serial.print("  RPM: ");
-        Serial.println(fan.getFilteredRPM());
+        Serial.println("Heartbeat");
+        fan.communicationReceived();
     }
 }
