@@ -6,15 +6,22 @@ void FanController::begin()
     tach.begin();
     communicationMonitor.begin();
 
-    setDutyCycle(100.0f);
+    state = ControllerState::WAITING_FOR_HOST;
+
+    outputDutyCycle = 100.0f;
+    pwm.setDutyCycle(outputDutyCycle);
 }
 
 void FanController::update()
 {
     tach.update();
 
-    if(communicationMonitor.isTimedOut()) {
-        pwm.setDutyCycle(100.0f);
+    if (communicationMonitor.isTimedOut())
+    {
+        if (state != ControllerState::EMERGENCY)
+        {
+            enterEmergency(Fault::COMMUNICATION_TIMEOUT);
+        }
     }
 }
 
@@ -39,9 +46,75 @@ float FanController::getOutputDutyCycle() const
 void FanController::communicationReceived()
 {
     communicationMonitor.feed();
+
+    if (state == ControllerState::WAITING_FOR_HOST ||
+        state == ControllerState::EMERGENCY)
+    {
+        state = ControllerState::RUNNING;
+
+        if (fault == Fault::COMMUNICATION_TIMEOUT)
+        {
+            fault = Fault::NONE;
+        }
+
+        outputDutyCycle = targetDutyCycle;
+        pwm.setDutyCycle(outputDutyCycle);
+    }
 }
 
 float FanController::getRPM() const
 {
     return tach.getRPM();
+}
+
+void FanController::enterEmergency(Fault newFault)
+{
+    state = ControllerState::EMERGENCY;
+    fault = newFault;
+
+    outputDutyCycle = 100.0f;
+    pwm.setDutyCycle(outputDutyCycle);
+}
+
+void FanController::clearFaults()
+{
+    fault = Fault::NONE;
+}
+
+const char* FanController::getStateString() const
+{
+    switch (state)
+    {
+        case ControllerState::BOOTING:
+            return "BOOTING";
+
+        case ControllerState::WAITING_FOR_HOST:
+            return "WAITING_FOR_HOST";
+
+        case ControllerState::RUNNING:
+            return "RUNNING";
+
+        case ControllerState::EMERGENCY:
+            return "EMERGENCY";
+
+        case ControllerState::FAULT:
+            return "FAULT";
+    }
+
+    return "UNKNOWN";
+}
+
+
+const char* FanController::getFaultString() const
+{
+    switch (fault)
+    {
+        case Fault::NONE:
+            return "NONE";
+
+        case Fault::COMMUNICATION_TIMEOUT:
+            return "COMMUNICATION_TIMEOUT";
+    }
+
+    return "UNKNOWN";
 }

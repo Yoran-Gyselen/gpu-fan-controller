@@ -21,7 +21,13 @@ public:
     ControllerState getState() const;
     Fault getFault() const;
 
+    const char* getStateString() const;
+    const char* getFaultString() const;
+
 private:
+    void enterEmergency(Fault fault);
+    void clearFaults();
+
     PwmDriver pwm;
     Tachometer tach;
     CommunicationMonitor communicationMonitor;

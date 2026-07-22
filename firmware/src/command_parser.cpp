@@ -103,8 +103,8 @@ String CommandParser::execute(char* command)
                 "STATUS PWM_TARGET=" + String(target, 0) +
                 " PWM_OUTPUT=" + String(output, 0) +
                 " RPM=" + String(rpm, 0) +
-                " STATE=RUNNING"
-                " FAULT=NONE";
+                " STATE=" + String(fanController.getStateString()) +
+                " FAULT=" + String(fanController.getFaultString());
         }
     }
 
