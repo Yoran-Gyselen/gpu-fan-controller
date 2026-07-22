@@ -15,7 +15,6 @@ public:
     void setDutyCycle(float duty);
 
     float getDutyCycle() const;
-
     void communicationReceived();
 
     uint32_t getRawRPM() const;

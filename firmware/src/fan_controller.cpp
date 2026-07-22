@@ -20,9 +20,8 @@ void FanController::update()
 
 void FanController::setDutyCycle(float duty)
 {
-    dutyCycle = constrain(duty, 0.0f, 100.0f);
-
-    pwm.setDutyCycle(dutyCycle);
+    dutyCycle = duty;
+    pwm.setDutyCycle(duty);
 }
 
 float FanController::getDutyCycle() const

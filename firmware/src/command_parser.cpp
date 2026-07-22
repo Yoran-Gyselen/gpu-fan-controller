@@ -69,6 +69,24 @@ String CommandParser::execute(char* command)
         }
     }
 
+    if (strcmp(verb, "GET") == 0)
+    {
+        char* object = strtok(nullptr, " ");
+
+        if (object == nullptr)
+        {
+            return "ERROR INVALID_ARGUMENT";
+        }
+
+
+        if (strcmp(object, "PWM") == 0)
+        {
+            float pwm = fanController.getDutyCycle();
+
+            return "PWM VALUE=" + String(pwm, 1);
+        }
+    }
+
 
     return "ERROR UNKNOWN_COMMAND";
 }
