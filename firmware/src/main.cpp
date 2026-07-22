@@ -1,35 +1,35 @@
 #include <Arduino.h>
 
 #include "serial_manager.h"
-#include "pwm_driver.h"
-#include "tachometer.h"
-
-#include "config.h"
+#include "fan_controller.h"
 
 SerialManager serial;
-PwmDriver pwm;
-Tachometer tach;
-
+FanController fan;
 
 void setup()
 {
     serial.begin();
 
-    pwm.begin();
-    pwm.setDutyCycle(50);
-
-    tach.begin();
+    fan.begin();
+    fan.setDutyCycle(50.0f);
 }
 
 void loop()
 {
     serial.update();
+    fan.update();
 
-    tach.update();
+    static uint32_t lastPrint = 0;
 
-    Serial.print("Raw RPM: ");
-    Serial.print(tach.getRawRPM());
+    if (millis() - lastPrint >= 1000)
+    {
+        lastPrint = millis();
 
-    Serial.print("   Filtered RPM: ");
-    Serial.println(tach.getFilteredRPM());
+        Serial.print("Duty: ");
+        Serial.print(fan.getDutyCycle());
+        Serial.print("%");
+
+        Serial.print("  RPM: ");
+        Serial.println(fan.getFilteredRPM());
+    }
 }
