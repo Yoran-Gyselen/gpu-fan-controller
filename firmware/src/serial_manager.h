@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Arduino.h>
 #include "fan_controller.h"
 
 class SerialManager

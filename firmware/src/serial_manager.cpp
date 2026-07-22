@@ -1,6 +1,10 @@
 #include "serial_manager.h"
 #include "config.h"
 
+SerialManager::SerialManager(FanController& fan) : fan(fan)
+{
+}
+
 void SerialManager::begin()
 {
     Serial.begin(Config::SERIAL_BAUD);
