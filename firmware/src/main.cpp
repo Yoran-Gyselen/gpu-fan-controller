@@ -3,8 +3,8 @@
 #include "serial_manager.h"
 #include "fan_controller.h"
 
-SerialManager serial;
 FanController fan;
+SerialManager serial(fan);
 
 void setup()
 {
