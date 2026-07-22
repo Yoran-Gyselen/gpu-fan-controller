@@ -22,15 +22,11 @@ String CommandParser::execute(char* command)
 
     if (strcmp(verb, "PING") == 0)
     {
-        fanController.communicationReceived();
-
         return "PONG";
     }
 
     if (strcmp(verb, "HEARTBEAT") == 0)
     {
-        fanController.communicationReceived();
-
         return "OK";
     }
 
@@ -68,7 +64,6 @@ String CommandParser::execute(char* command)
             }
 
             fanController.setDutyCycle(pwm);
-            fanController.communicationReceived();
 
             return "OK";
         }
@@ -76,4 +71,9 @@ String CommandParser::execute(char* command)
 
 
     return "ERROR UNKNOWN_COMMAND";
+}
+
+void CommandParser::communicationReceived()
+{
+    fanController.communicationReceived();
 }

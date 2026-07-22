@@ -30,6 +30,11 @@ void SerialManager::update()
 
             String response = parser.execute(rxBuffer);
 
+            if (!response.startsWith("ERROR"))
+            {
+                parser.communicationReceived();
+            }
+
             Serial.println(response);
 
             bufferIndex = 0;

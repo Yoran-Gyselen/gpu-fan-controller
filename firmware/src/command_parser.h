@@ -11,6 +11,8 @@ public:
 
     String execute(char* command);
 
+    void communicationReceived();
+
 private:
     FanController& fanController;
 };
