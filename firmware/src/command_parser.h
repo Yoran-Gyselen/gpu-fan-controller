@@ -9,7 +9,7 @@ class CommandParser
 public:
     explicit CommandParser(FanController& fanController);
 
-    String execute(const char* command);
+    String execute(char* command);
 
 private:
     FanController& fanController;
