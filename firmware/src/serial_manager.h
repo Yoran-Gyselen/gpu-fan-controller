@@ -1,7 +1,9 @@
 #pragma once
 
 #include <Arduino.h>
-#include "fan_controller.h"
+#include "command_parser.h"
+
+class FanController;
 
 class SerialManager
 {
@@ -10,6 +12,10 @@ public:
 
     void begin();
     void update();
+
 private:
-    FanController& fan;
+    CommandParser parser;
+
+    char rxBuffer[64] = {};
+    uint8_t bufferIndex = 0;
 };

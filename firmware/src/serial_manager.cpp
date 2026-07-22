@@ -1,29 +1,46 @@
 #include "serial_manager.h"
 #include "config.h"
+#include "command_parser.h"
 
-SerialManager::SerialManager(FanController& fan) : fan(fan)
+SerialManager::SerialManager(FanController& fan) 
+    : parser(fan)
 {
 }
 
 void SerialManager::begin()
 {
     Serial.begin(Config::SERIAL_BAUD);
-    delay(2000);
-
-    Serial.println();
-    Serial.println("=================================");
-    Serial.println("P40 Fan Controller");
-    Serial.println("Firmware version 0.1.0");
-    Serial.println("=================================");
+    bufferIndex = 0;
 }
 
 void SerialManager::update()
 {
-    static uint32_t lastPrint = 0;
-
-    if (millis() - lastPrint >= 1000)
+    while (Serial.available())
     {
-        lastPrint = millis();
-        Serial.println("Running...");
+        char c = Serial.read();
+
+        if (c == '\r')
+        {
+            continue;
+        }
+
+        if (c == '\n')
+        {
+            rxBuffer[bufferIndex] = '\0';
+
+            String response = parser.execute(rxBuffer);
+
+            Serial.println(response);
+
+            bufferIndex = 0;
+            memset(rxBuffer, 0, sizeof(rxBuffer));
+        }
+        else
+        {
+            if (bufferIndex < sizeof(rxBuffer) - 1)
+            {
+                rxBuffer[bufferIndex++] = c;
+            }
+        }
     }
 }
