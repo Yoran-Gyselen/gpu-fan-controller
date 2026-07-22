@@ -20,13 +20,20 @@ void FanController::update()
 
 void FanController::setDutyCycle(float duty)
 {
-    dutyCycle = duty;
-    pwm.setDutyCycle(duty);
+    targetDutyCycle = duty;
+
+    outputDutyCycle = duty;
+    pwm.setDutyCycle(outputDutyCycle);
 }
 
-float FanController::getDutyCycle() const
+float FanController::getTargetDutyCycle() const
 {
-    return dutyCycle;
+    return targetDutyCycle;
+}
+
+float FanController::getOutputDutyCycle() const
+{
+    return outputDutyCycle;
 }
 
 void FanController::communicationReceived()

@@ -1,10 +1,9 @@
 #pragma once
 
-#include <Arduino.h>
-
 #include "pwm_driver.h"
 #include "tachometer.h"
 #include "communication_monitor.h"
+#include "controller_state.h"
 
 class FanController
 {
@@ -15,13 +14,21 @@ public:
     void setDutyCycle(float duty);
     void communicationReceived();
 
-    float getDutyCycle() const;
+    float getTargetDutyCycle() const;
+    float getOutputDutyCycle() const;
     float getRPM() const;
+
+    ControllerState getState() const;
+    Fault getFault() const;
 
 private:
     PwmDriver pwm;
     Tachometer tach;
     CommunicationMonitor communicationMonitor;
 
-    float dutyCycle = 0.0f;
+    float targetDutyCycle = 0.0f;
+    float outputDutyCycle = 0.0f;
+
+    ControllerState state = ControllerState::BOOTING;
+    Fault fault = Fault::NONE;
 };

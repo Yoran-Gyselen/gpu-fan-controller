@@ -81,7 +81,7 @@ String CommandParser::execute(char* command)
 
         if (strcmp(object, "PWM") == 0)
         {
-            float pwm = fanController.getDutyCycle();
+            float pwm = fanController.getTargetDutyCycle();
 
             return "PWM VALUE=" + String(pwm, 1);
         }
@@ -91,6 +91,20 @@ String CommandParser::execute(char* command)
             float rpm = fanController.getRPM();
 
             return "RPM VALUE=" + String(rpm, 0);
+        }
+
+        if (strcmp(object, "STATUS") == 0)
+        {
+            float target = fanController.getTargetDutyCycle();
+            float output = fanController.getOutputDutyCycle();
+            float rpm = fanController.getRPM();
+
+            return 
+                "STATUS PWM_TARGET=" + String(target, 0) +
+                " PWM_OUTPUT=" + String(output, 0) +
+                " RPM=" + String(rpm, 0) +
+                " STATE=RUNNING"
+                " FAULT=NONE";
         }
     }
 
