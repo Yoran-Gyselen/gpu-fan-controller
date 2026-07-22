@@ -9,8 +9,7 @@ public:
     void begin();
     void update();
 
-    uint32_t getRawRPM() const;
-    uint32_t getFilteredRPM() const;
+    float getRPM() const;
 
 private:
     static void interruptHandler();

@@ -13,12 +13,10 @@ public:
     void update();
 
     void setDutyCycle(float duty);
-
-    float getDutyCycle() const;
     void communicationReceived();
 
-    uint32_t getRawRPM() const;
-    uint32_t getFilteredRPM() const;
+    float getDutyCycle() const;
+    float getRPM() const;
 
 private:
     PwmDriver pwm;

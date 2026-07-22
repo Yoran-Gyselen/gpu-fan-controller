@@ -29,17 +29,12 @@ float FanController::getDutyCycle() const
     return dutyCycle;
 }
 
-uint32_t FanController::getRawRPM() const
-{
-    return tach.getRawRPM();
-}
-
-uint32_t FanController::getFilteredRPM() const
-{
-    return tach.getFilteredRPM();
-}
-
 void FanController::communicationReceived()
 {
     communicationMonitor.feed();
+}
+
+float FanController::getRPM() const
+{
+    return tach.getRPM();
 }

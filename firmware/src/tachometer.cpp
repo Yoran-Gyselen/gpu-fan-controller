@@ -71,12 +71,7 @@ void Tachometer::update()
     lastMeasurement = now;
 }
 
-uint32_t Tachometer::getRawRPM() const
+float Tachometer::getRPM() const
 {
-    return rawRPM;
-}
-
-uint32_t Tachometer::getFilteredRPM() const
-{
-    return static_cast<uint32_t>(filteredRPM);
+    return filteredRPM;
 }

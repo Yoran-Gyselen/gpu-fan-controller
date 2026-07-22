@@ -85,6 +85,13 @@ String CommandParser::execute(char* command)
 
             return "PWM VALUE=" + String(pwm, 1);
         }
+
+        if (strcmp(object, "RPM") == 0)
+        {
+            float rpm = fanController.getRPM();
+
+            return "RPM VALUE=" + String(rpm, 0);
+        }
     }
 
 
