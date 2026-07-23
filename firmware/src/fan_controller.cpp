@@ -214,6 +214,7 @@ void FanController::enterFault(Fault newFault)
     fault = newFault;
 
     startupBoostActive = false;
+    stallDetectionActive = false;
 
     outputDutyCycle = 100.0f;
     pwm.setDutyCycle(outputDutyCycle);
@@ -224,6 +225,8 @@ void FanController::enterRecovering()
     state = ControllerState::RECOVERING;
     fault = Fault::FAN_STALL;
 
+    stallDetectionActive = false;
+    
     recoveryStartTime = millis();
 
     outputDutyCycle = 100.0f;
