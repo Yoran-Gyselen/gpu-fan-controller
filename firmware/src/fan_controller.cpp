@@ -120,6 +120,12 @@ float FanController::getRPM() const
     return tach.getRPM();
 }
 
+void FanController::applyOutputDutyCycle(float duty)
+{
+    outputDutyCycle = duty;
+    pwm.setDutyCycle(outputDutyCycle);
+}
+
 const char* FanController::getStateString() const
 {
     switch (state)
@@ -174,8 +180,7 @@ void FanController::enterWaitingForHost()
 
     startupBoostActive = false;
 
-    outputDutyCycle = 100.0f;
-    pwm.setDutyCycle(outputDutyCycle);
+    applyOutputDutyCycle(100.0f);
 }
 
 void FanController::enterStarting()
@@ -186,8 +191,7 @@ void FanController::enterStarting()
     startupBoostActive = true;
     startupBoostStart = millis();
 
-    outputDutyCycle = 100.0f;
-    pwm.setDutyCycle(outputDutyCycle);
+    applyOutputDutyCycle(100.0f);
 }
 
 void FanController::enterRunning()
@@ -200,14 +204,12 @@ void FanController::enterRunning()
 
     if (targetDutyCycle < Config::MIN_RUNNING_PWM)
     {
-        outputDutyCycle = Config::MIN_RUNNING_PWM;
+        applyOutputDutyCycle(Config::MIN_RUNNING_PWM);
     }
     else
     {
-        outputDutyCycle = targetDutyCycle;
+        applyOutputDutyCycle(targetDutyCycle);
     }
-
-    pwm.setDutyCycle(outputDutyCycle);
 }
 
 void FanController::enterEmergency(Fault newFault)
@@ -217,8 +219,7 @@ void FanController::enterEmergency(Fault newFault)
 
     startupBoostActive = false;
 
-    outputDutyCycle = 100.0f;
-    pwm.setDutyCycle(outputDutyCycle);
+    applyOutputDutyCycle(100.0f);
 }
 
 void FanController::enterFault(Fault newFault)
@@ -229,8 +230,7 @@ void FanController::enterFault(Fault newFault)
     startupBoostActive = false;
     stallDetectionActive = false;
 
-    outputDutyCycle = 100.0f;
-    pwm.setDutyCycle(outputDutyCycle);
+    applyOutputDutyCycle(100.0f);
 }
 
 void FanController::enterRecovering()
@@ -242,6 +242,5 @@ void FanController::enterRecovering()
     
     recoveryStartTime = millis();
 
-    outputDutyCycle = 100.0f;
-    pwm.setDutyCycle(outputDutyCycle);
+    applyOutputDutyCycle(100.0f);
 }

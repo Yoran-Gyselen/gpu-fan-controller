@@ -34,6 +34,8 @@ private:
     void enterEmergency(Fault fault);
     void enterFault(Fault fault);
 
+    void applyOutputDutyCycle(float duty);
+
     PwmDriver pwm;
     Tachometer tach;
     CommunicationMonitor communicationMonitor;
