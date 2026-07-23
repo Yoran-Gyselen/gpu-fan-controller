@@ -67,19 +67,24 @@ void FanController::setDutyCycle(float duty)
 {
     targetDutyCycle = duty;
 
-    if (state == ControllerState::EMERGENCY)
+    if (duty <= 5.0f)
     {
+        outputDutyCycle = 0.0f;
+        pwm.setDutyCycle(outputDutyCycle);
+
         return;
     }
 
-    if (duty >= 100.0f)
+    if (duty < Config::MIN_RUNNING_PWM)
     {
-        enterRunning();
+        outputDutyCycle = Config::MIN_RUNNING_PWM;
     }
     else
     {
-        enterStarting();
+        outputDutyCycle = duty;
     }
+
+    enterStarting();
 }
 
 float FanController::getTargetDutyCycle() const
@@ -193,7 +198,15 @@ void FanController::enterRunning()
     startupBoostActive = false;
     stallDetectionActive = false;
 
-    outputDutyCycle = targetDutyCycle;
+    if (targetDutyCycle < Config::MIN_RUNNING_PWM)
+    {
+        outputDutyCycle = Config::MIN_RUNNING_PWM;
+    }
+    else
+    {
+        outputDutyCycle = targetDutyCycle;
+    }
+
     pwm.setDutyCycle(outputDutyCycle);
 }
 

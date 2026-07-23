@@ -33,4 +33,7 @@ namespace Config
 
     static constexpr float STALL_MIN_PWM = 30.0f;
     static constexpr float STALL_MIN_RPM = 200.0f;
+
+    // Minimum duty cycle to avoid fan stalling
+    constexpr float MIN_RUNNING_PWM = 20.0f;
 }
