@@ -57,15 +57,17 @@ void Tachometer::update()
             Config::TACH_UPDATE_INTERVAL_MS
         );
 
-    if (std::isnan(filteredRPM))
+    if (pulses == 0)
     {
-        filteredRPM = static_cast<float>(rawRPM);
+        // Fan has completely stopped.
+        // Skip the EMA so the controller immediately knows RPM is zero.
+        filteredRPM = 0.0f;
     }
     else
     {
-        filteredRPM =
-            Config::RPM_FILTER_ALPHA * rawRPM +
-            (1.0f - Config::RPM_FILTER_ALPHA) * filteredRPM;
+        filteredRPM +=
+            Config::RPM_FILTER_ALPHA *
+            (static_cast<float>(rawRPM) - filteredRPM);
     }
 
     lastMeasurement = now;
