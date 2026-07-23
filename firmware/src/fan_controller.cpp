@@ -19,6 +19,42 @@ void FanController::update()
         enterRunning();
     }
 
+    if (state == ControllerState::RUNNING)
+    {
+        if (targetDutyCycle >= STALL_MIN_PWM &&
+            tach.getRPM() < STALL_MIN_RPM)
+        {
+            if (!stallDetectionActive)
+            {
+                stallDetectionActive = true;
+                stallStartTime = millis();
+            }
+            else if (millis() - stallStartTime >= STALL_DELAY_MS)
+            {
+                enterRecovering();
+            }
+        }
+        else
+        {
+            stallDetectionActive = false;
+        }
+    }
+
+    if (state == ControllerState::RECOVERING)
+    {
+        if (millis() - recoveryStartTime >= RECOVERY_TIME_MS)
+        {
+            if (tach.getRPM() >= STALL_MIN_RPM)
+            {
+                enterRunning();
+            }
+            else
+            {
+                enterFault(Fault::FAN_STALL);
+            }
+        }
+    }
+
     if (communicationMonitor.isTimedOut() &&
         state != ControllerState::EMERGENCY)
     {
@@ -93,6 +129,9 @@ const char* FanController::getStateString() const
 
         case ControllerState::RUNNING:
             return "RUNNING";
+        
+        case ControllerState::RECOVERING:
+            return "RECOVERING";
 
         case ControllerState::EMERGENCY:
             return "EMERGENCY";
@@ -114,6 +153,9 @@ const char* FanController::getFaultString() const
 
         case Fault::COMMUNICATION_TIMEOUT:
             return "COMMUNICATION_TIMEOUT";
+        
+        case Fault::FAN_STALL:
+            return "FAN_STALL";
     }
 
     return "UNKNOWN";
@@ -148,6 +190,7 @@ void FanController::enterRunning()
     fault = Fault::NONE;
 
     startupBoostActive = false;
+    stallDetectionActive = false;
 
     outputDutyCycle = targetDutyCycle;
     pwm.setDutyCycle(outputDutyCycle);
@@ -159,6 +202,28 @@ void FanController::enterEmergency(Fault newFault)
     fault = newFault;
 
     startupBoostActive = false;
+
+    outputDutyCycle = 100.0f;
+    pwm.setDutyCycle(outputDutyCycle);
+}
+
+void FanController::enterFault(Fault newFault)
+{
+    state = ControllerState::FAULT;
+    fault = newFault;
+
+    startupBoostActive = false;
+
+    outputDutyCycle = 100.0f;
+    pwm.setDutyCycle(outputDutyCycle);
+}
+
+void FanController::enterRecovering()
+{
+    state = ControllerState::RECOVERING;
+    fault = Fault::FAN_STALL;
+
+    recoveryStartTime = millis();
 
     outputDutyCycle = 100.0f;
     pwm.setDutyCycle(outputDutyCycle);

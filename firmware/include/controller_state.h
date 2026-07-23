@@ -6,6 +6,7 @@ enum class ControllerState
     WAITING_FOR_HOST,
     STARTING,
     RUNNING,
+    RECOVERING,
     EMERGENCY,
     FAULT
 };
@@ -14,5 +15,6 @@ enum class ControllerState
 enum class Fault
 {
     NONE,
-    COMMUNICATION_TIMEOUT
+    COMMUNICATION_TIMEOUT,
+    FAN_STALL
 };
