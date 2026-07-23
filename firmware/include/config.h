@@ -24,4 +24,13 @@ namespace Config
 
     // Communication monitor
     constexpr uint32_t COMMUNICATION_TIMEOUT_MS = 10000;
+
+    static constexpr uint32_t STARTUP_BOOST_TIME_MS = 500;
+
+    // Stall detection
+    static constexpr uint32_t STALL_DELAY_MS = 3000;
+    static constexpr uint32_t RECOVERY_TIME_MS = 2000;
+
+    static constexpr float STALL_MIN_PWM = 30.0f;
+    static constexpr float STALL_MIN_RPM = 200.0f;
 }

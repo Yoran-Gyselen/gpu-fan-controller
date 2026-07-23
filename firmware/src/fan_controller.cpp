@@ -1,4 +1,5 @@
 #include "fan_controller.h"
+#include "config.h"
 
 void FanController::begin()
 {
@@ -14,22 +15,22 @@ void FanController::update()
     tach.update();
 
     if (startupBoostActive &&
-        millis() - startupBoostStart >= STARTUP_BOOST_TIME_MS)
+        millis() - startupBoostStart >= Config::STARTUP_BOOST_TIME_MS)
     {
         enterRunning();
     }
 
     if (state == ControllerState::RUNNING)
     {
-        if (targetDutyCycle >= STALL_MIN_PWM &&
-            tach.getRPM() < STALL_MIN_RPM)
+        if (targetDutyCycle >= Config::STALL_MIN_PWM &&
+            tach.getRPM() < Config::STALL_MIN_RPM)
         {
             if (!stallDetectionActive)
             {
                 stallDetectionActive = true;
                 stallStartTime = millis();
             }
-            else if (millis() - stallStartTime >= STALL_DELAY_MS)
+            else if (millis() - stallStartTime >= Config::STALL_DELAY_MS)
             {
                 enterRecovering();
             }
@@ -42,9 +43,9 @@ void FanController::update()
 
     if (state == ControllerState::RECOVERING)
     {
-        if (millis() - recoveryStartTime >= RECOVERY_TIME_MS)
+        if (millis() - recoveryStartTime >= Config::RECOVERY_TIME_MS)
         {
-            if (tach.getRPM() >= STALL_MIN_RPM)
+            if (tach.getRPM() >= Config::STALL_MIN_RPM)
             {
                 enterRunning();
             }
