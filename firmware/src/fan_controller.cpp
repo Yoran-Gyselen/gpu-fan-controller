@@ -62,21 +62,41 @@ void FanController::update()
     // Stall detection
     if (state == ControllerState::RUNNING)
     {
-        if (targetDutyCycle >= Config::STALL_MIN_PWM &&
-            tach.getRPM() < Config::STALL_MIN_RPM)
+        if (targetDutyCycle >= Config::STALL_MIN_PWM)
         {
-            if (!stallDetectionActive)
+            float rpm = tach.getRPM();
+
+            if (!stallDetected &&
+                rpm < Config::STALL_ENTER_RPM)
             {
-                stallDetectionActive = true;
-                stallStartTime = millis();
+                stallDetected = true;
             }
-            else if (millis() - stallStartTime >= Config::STALL_DELAY_MS)
+            else if (stallDetected &&
+                    rpm > Config::STALL_RECOVERY_RPM)
             {
-                enterRecovering();
+                stallDetected = false;
+            }
+
+            if (stallDetected)
+            {
+                if (!stallDetectionActive)
+                {
+                    stallDetectionActive = true;
+                    stallStartTime = millis();
+                }
+                else if (millis() - stallStartTime >= Config::STALL_DELAY_MS)
+                {
+                    enterRecovering();
+                }
+            }
+            else
+            {
+                stallDetectionActive = false;
             }
         }
         else
         {
+            stallDetected = false;
             stallDetectionActive = false;
         }
     }
@@ -87,7 +107,7 @@ void FanController::update()
     {
         if (millis() - recoveryStartTime >= Config::RECOVERY_TIME_MS)
         {
-            if (tach.getRPM() >= Config::STALL_MIN_RPM)
+            if (tach.getRPM() >= Config::STALL_RECOVERY_RPM)
             {
                 enterRunning();
             }
@@ -285,6 +305,7 @@ void FanController::enterRunning()
 
     startupBoostActive = false;
     stallDetectionActive = false;
+    stallDetected = false;
 }
 
 void FanController::enterEmergency(Fault newFault)

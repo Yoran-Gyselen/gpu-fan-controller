@@ -32,7 +32,10 @@ namespace Config
     static constexpr uint32_t RECOVERY_TIME_MS = 2000;
 
     static constexpr float STALL_MIN_PWM = 30.0f;
-    static constexpr float STALL_MIN_RPM = 200.0f;
+
+    // RPM hysteresis
+    static constexpr float STALL_ENTER_RPM = 200.0f;
+    static constexpr float STALL_RECOVERY_RPM = 400.0f;
 
     // Minimum duty cycle to avoid fan stalling
     constexpr float MIN_RUNNING_PWM = 20.0f;

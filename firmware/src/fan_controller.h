@@ -49,6 +49,8 @@ private:
     bool startupBoostActive = false;
     uint32_t startupBoostStart = 0;
 
+    bool stallDetected = false;
+
     bool stallDetectionActive = false;
     uint32_t stallStartTime = 0;
 
