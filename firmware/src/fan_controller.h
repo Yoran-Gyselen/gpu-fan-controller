@@ -53,4 +53,6 @@ private:
     uint32_t stallStartTime = 0;
 
     uint32_t recoveryStartTime = 0;
+
+    uint32_t lastOutputUpdate = 0;
 };

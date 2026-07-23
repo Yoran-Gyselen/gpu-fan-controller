@@ -36,4 +36,10 @@ namespace Config
 
     // Minimum duty cycle to avoid fan stalling
     constexpr float MIN_RUNNING_PWM = 20.0f;
+
+    // Slew rate limiting
+    constexpr float PWM_RAMP_UP_RATE = 20.0f;
+    constexpr float PWM_RAMP_DOWN_RATE = 10.0f;
+
+    constexpr float FAN_OFF_THRESHOLD = 5.0f;
 }

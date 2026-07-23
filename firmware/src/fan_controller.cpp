@@ -14,12 +14,52 @@ void FanController::update()
 {
     tach.update();
 
-    if (startupBoostActive &&
-        millis() - startupBoostStart >= Config::STARTUP_BOOST_TIME_MS)
+    // Determine desired output
+    float desiredOutput = targetDutyCycle;
+
+
+    // Apply startup boost
+    if (startupBoostActive)
     {
-        enterRunning();
+        desiredOutput = 100.0f;
+
+        if (millis() - startupBoostStart >= Config::STARTUP_BOOST_TIME_MS)
+        {
+            startupBoostActive = false;
+            enterRunning();
+        }
+    }
+    else
+    {
+        // Fan off threshold
+        if (desiredOutput <= Config::FAN_OFF_THRESHOLD)
+        {
+            desiredOutput = 0.0f;
+        }
+        // Minimum running PWM
+        else if (desiredOutput < Config::MIN_RUNNING_PWM)
+        {
+            desiredOutput = Config::MIN_RUNNING_PWM;
+        }
     }
 
+
+    // Only normal operation goes through ramp limiting
+    if (state != ControllerState::EMERGENCY)
+    {
+        if (startupBoostActive)
+        {
+            outputDutyCycle = 100.0f;
+            pwm.setDutyCycle(100.0f);
+        }
+        else
+        {
+            applyOutputDutyCycle(desiredOutput);
+        }
+    }
+
+
+    // Stall detection
     if (state == ControllerState::RUNNING)
     {
         if (targetDutyCycle >= Config::STALL_MIN_PWM &&
@@ -41,6 +81,8 @@ void FanController::update()
         }
     }
 
+
+    // Recovery handling
     if (state == ControllerState::RECOVERING)
     {
         if (millis() - recoveryStartTime >= Config::RECOVERY_TIME_MS)
@@ -56,6 +98,8 @@ void FanController::update()
         }
     }
 
+
+    // Communication watchdog
     if (communicationMonitor.isTimedOut() &&
         state != ControllerState::EMERGENCY)
     {
@@ -65,26 +109,25 @@ void FanController::update()
 
 void FanController::setDutyCycle(float duty)
 {
+    if (duty < 0.0f)
+    {
+        duty = 0.0f;
+    }
+
+    if (duty > 100.0f)
+    {
+        duty = 100.0f;
+    }
+
     targetDutyCycle = duty;
 
-    if (duty <= 5.0f)
-    {
-        outputDutyCycle = 0.0f;
-        pwm.setDutyCycle(outputDutyCycle);
 
-        return;
-    }
-
-    if (duty < Config::MIN_RUNNING_PWM)
+    // Start boost when going from stopped to running
+    if (outputDutyCycle == 0.0f &&
+        targetDutyCycle > Config::FAN_OFF_THRESHOLD)
     {
-        outputDutyCycle = Config::MIN_RUNNING_PWM;
+        enterStarting();
     }
-    else
-    {
-        outputDutyCycle = duty;
-    }
-
-    enterStarting();
 }
 
 float FanController::getTargetDutyCycle() const
@@ -122,7 +165,52 @@ float FanController::getRPM() const
 
 void FanController::applyOutputDutyCycle(float duty)
 {
-    outputDutyCycle = duty;
+    if (duty == 0)
+    {
+        outputDutyCycle = 0;
+        pwm.setDutyCycle(0);
+        return;
+    }
+
+    uint32_t now = millis();
+
+    if (lastOutputUpdate == 0)
+    {
+        lastOutputUpdate = now;
+    }
+
+    float elapsedSeconds =
+        (now - lastOutputUpdate) / 1000.0f;
+
+    float maxIncrease =
+        Config::PWM_RAMP_UP_RATE * elapsedSeconds;
+
+    float maxDecrease =
+        Config::PWM_RAMP_DOWN_RATE * elapsedSeconds;
+
+
+    if (duty > outputDutyCycle)
+    {
+        outputDutyCycle += maxIncrease;
+
+        if (outputDutyCycle > duty)
+        {
+            outputDutyCycle = duty;
+        }
+    }
+    else if (duty < outputDutyCycle)
+    {
+        outputDutyCycle -= maxDecrease;
+
+        if (outputDutyCycle < duty)
+        {
+            outputDutyCycle = duty;
+        }
+    }
+
+
+    lastOutputUpdate = now;
+
     pwm.setDutyCycle(outputDutyCycle);
 }
 
@@ -179,8 +267,6 @@ void FanController::enterWaitingForHost()
     fault = Fault::NONE;
 
     startupBoostActive = false;
-
-    applyOutputDutyCycle(100.0f);
 }
 
 void FanController::enterStarting()
@@ -190,8 +276,6 @@ void FanController::enterStarting()
 
     startupBoostActive = true;
     startupBoostStart = millis();
-
-    applyOutputDutyCycle(100.0f);
 }
 
 void FanController::enterRunning()
@@ -201,15 +285,6 @@ void FanController::enterRunning()
 
     startupBoostActive = false;
     stallDetectionActive = false;
-
-    if (targetDutyCycle < Config::MIN_RUNNING_PWM)
-    {
-        applyOutputDutyCycle(Config::MIN_RUNNING_PWM);
-    }
-    else
-    {
-        applyOutputDutyCycle(targetDutyCycle);
-    }
 }
 
 void FanController::enterEmergency(Fault newFault)
@@ -219,7 +294,8 @@ void FanController::enterEmergency(Fault newFault)
 
     startupBoostActive = false;
 
-    applyOutputDutyCycle(100.0f);
+    outputDutyCycle = 100.0f;
+    pwm.setDutyCycle(outputDutyCycle);
 }
 
 void FanController::enterFault(Fault newFault)
@@ -229,8 +305,6 @@ void FanController::enterFault(Fault newFault)
 
     startupBoostActive = false;
     stallDetectionActive = false;
-
-    applyOutputDutyCycle(100.0f);
 }
 
 void FanController::enterRecovering()
@@ -239,8 +313,6 @@ void FanController::enterRecovering()
     fault = Fault::FAN_STALL;
 
     stallDetectionActive = false;
-    
-    recoveryStartTime = millis();
 
-    applyOutputDutyCycle(100.0f);
+    recoveryStartTime = millis();
 }
