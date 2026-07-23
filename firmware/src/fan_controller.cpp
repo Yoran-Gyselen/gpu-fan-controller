@@ -6,35 +6,23 @@ void FanController::begin()
     tach.begin();
     communicationMonitor.begin();
 
-    state = ControllerState::WAITING_FOR_HOST;
-
-    outputDutyCycle = 100.0f;
-    pwm.setDutyCycle(outputDutyCycle);
+    enterWaitingForHost();
 }
 
 void FanController::update()
 {
     tach.update();
 
-    if (startupBoostActive)
+    if (startupBoostActive &&
+        millis() - startupBoostStart >= STARTUP_BOOST_TIME_MS)
     {
-        if (millis() - startupBoostStart >= STARTUP_BOOST_TIME_MS)
-        {
-            startupBoostActive = false;
-
-            outputDutyCycle = targetDutyCycle;
-            pwm.setDutyCycle(outputDutyCycle);
-
-            state = ControllerState::RUNNING;
-        }
+        enterRunning();
     }
 
-    if (communicationMonitor.isTimedOut())
+    if (communicationMonitor.isTimedOut() &&
+        state != ControllerState::EMERGENCY)
     {
-        if (state != ControllerState::EMERGENCY)
-        {
-            enterEmergency(Fault::COMMUNICATION_TIMEOUT);
-        }
+        enterEmergency(Fault::COMMUNICATION_TIMEOUT);
     }
 }
 
@@ -42,20 +30,18 @@ void FanController::setDutyCycle(float duty)
 {
     targetDutyCycle = duty;
 
-    if (duty < 100.0f)
+    if (state == ControllerState::EMERGENCY)
     {
-        startupBoostActive = true;
-        startupBoostStart = millis();
+        return;
+    }
 
-        state = ControllerState::STARTING;
-
-        outputDutyCycle = 100.0f;
-        pwm.setDutyCycle(outputDutyCycle);
+    if (duty >= 100.0f)
+    {
+        enterRunning();
     }
     else
     {
-        outputDutyCycle = duty;
-        pwm.setDutyCycle(outputDutyCycle);
+        enterStarting();
     }
 }
 
@@ -76,35 +62,20 @@ void FanController::communicationReceived()
     if (state == ControllerState::WAITING_FOR_HOST ||
         state == ControllerState::EMERGENCY)
     {
-        state = ControllerState::RUNNING;
-
-        if (fault == Fault::COMMUNICATION_TIMEOUT)
+        if (targetDutyCycle >= 100.0f)
         {
-            fault = Fault::NONE;
+            enterRunning();
         }
-
-        outputDutyCycle = targetDutyCycle;
-        pwm.setDutyCycle(outputDutyCycle);
+        else
+        {
+            enterStarting();
+        }
     }
 }
 
 float FanController::getRPM() const
 {
     return tach.getRPM();
-}
-
-void FanController::enterEmergency(Fault newFault)
-{
-    state = ControllerState::EMERGENCY;
-    fault = newFault;
-
-    outputDutyCycle = 100.0f;
-    pwm.setDutyCycle(outputDutyCycle);
-}
-
-void FanController::clearFaults()
-{
-    fault = Fault::NONE;
 }
 
 const char* FanController::getStateString() const
@@ -146,4 +117,49 @@ const char* FanController::getFaultString() const
     }
 
     return "UNKNOWN";
+}
+
+void FanController::enterWaitingForHost()
+{
+    state = ControllerState::WAITING_FOR_HOST;
+    fault = Fault::NONE;
+
+    startupBoostActive = false;
+
+    outputDutyCycle = 100.0f;
+    pwm.setDutyCycle(outputDutyCycle);
+}
+
+void FanController::enterStarting()
+{
+    state = ControllerState::STARTING;
+    fault = Fault::NONE;
+
+    startupBoostActive = true;
+    startupBoostStart = millis();
+
+    outputDutyCycle = 100.0f;
+    pwm.setDutyCycle(outputDutyCycle);
+}
+
+void FanController::enterRunning()
+{
+    state = ControllerState::RUNNING;
+    fault = Fault::NONE;
+
+    startupBoostActive = false;
+
+    outputDutyCycle = targetDutyCycle;
+    pwm.setDutyCycle(outputDutyCycle);
+}
+
+void FanController::enterEmergency(Fault newFault)
+{
+    state = ControllerState::EMERGENCY;
+    fault = newFault;
+
+    startupBoostActive = false;
+
+    outputDutyCycle = 100.0f;
+    pwm.setDutyCycle(outputDutyCycle);
 }

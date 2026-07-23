@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "pwm_driver.h"
 #include "tachometer.h"
 #include "communication_monitor.h"
@@ -25,8 +27,10 @@ public:
     const char* getFaultString() const;
 
 private:
+    void enterWaitingForHost();
+    void enterStarting();
+    void enterRunning();
     void enterEmergency(Fault fault);
-    void clearFaults();
 
     PwmDriver pwm;
     Tachometer tach;
