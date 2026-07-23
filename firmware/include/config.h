@@ -23,5 +23,5 @@ namespace Config
     constexpr float RPM_FILTER_ALPHA = 0.20f;
 
     // Communication monitor
-    constexpr uint32_t COMMUNICATION_TIMEOUT_MS = 3000;
+    constexpr uint32_t COMMUNICATION_TIMEOUT_MS = 10000;
 }

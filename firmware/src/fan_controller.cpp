@@ -16,6 +16,19 @@ void FanController::update()
 {
     tach.update();
 
+    if (startupBoostActive)
+    {
+        if (millis() - startupBoostStart >= STARTUP_BOOST_TIME_MS)
+        {
+            startupBoostActive = false;
+
+            outputDutyCycle = targetDutyCycle;
+            pwm.setDutyCycle(outputDutyCycle);
+
+            state = ControllerState::RUNNING;
+        }
+    }
+
     if (communicationMonitor.isTimedOut())
     {
         if (state != ControllerState::EMERGENCY)
@@ -29,8 +42,21 @@ void FanController::setDutyCycle(float duty)
 {
     targetDutyCycle = duty;
 
-    outputDutyCycle = duty;
-    pwm.setDutyCycle(outputDutyCycle);
+    if (duty < 100.0f)
+    {
+        startupBoostActive = true;
+        startupBoostStart = millis();
+
+        state = ControllerState::STARTING;
+
+        outputDutyCycle = 100.0f;
+        pwm.setDutyCycle(outputDutyCycle);
+    }
+    else
+    {
+        outputDutyCycle = duty;
+        pwm.setDutyCycle(outputDutyCycle);
+    }
 }
 
 float FanController::getTargetDutyCycle() const
@@ -90,6 +116,9 @@ const char* FanController::getStateString() const
 
         case ControllerState::WAITING_FOR_HOST:
             return "WAITING_FOR_HOST";
+
+        case ControllerState::STARTING:
+            return "STARTING";
 
         case ControllerState::RUNNING:
             return "RUNNING";

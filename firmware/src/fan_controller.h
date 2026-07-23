@@ -37,4 +37,9 @@ private:
 
     ControllerState state = ControllerState::BOOTING;
     Fault fault = Fault::NONE;
+
+    bool startupBoostActive = false;
+    uint32_t startupBoostStart = 0;
+
+    static constexpr uint32_t STARTUP_BOOST_TIME_MS = 500;
 };
