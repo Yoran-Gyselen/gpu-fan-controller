@@ -14,6 +14,7 @@ public:
 private:
     String handleSet();
     String handleGet();
+    String handleHelp();
 
     FanController& fanController;
 };

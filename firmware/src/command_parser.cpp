@@ -46,6 +46,12 @@ String CommandParser::execute(char* command)
     }
 
 
+    if (strcmp(verb, Protocol::Verb::HELP) == 0)
+    {
+        return handleHelp();
+    }
+
+
     return "ERROR UNKNOWN_COMMAND";
 }
 
@@ -151,6 +157,22 @@ String CommandParser::handleGet()
 
 
     return "ERROR UNKNOWN_COMMAND";
+}
+
+
+String CommandParser::handleHelp()
+{
+    return
+        "COMMANDS "
+        "PING;"
+        "HELP;"
+        "SET PWM <0-100>;"
+        "GET PWM;"
+        "GET RPM;"
+        "GET STATUS;"
+        "GET VERSION;"
+        "GET INFO;"
+        "HEARTBEAT";
 }
 
 
