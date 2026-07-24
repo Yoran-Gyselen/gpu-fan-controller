@@ -1,4 +1,9 @@
+#pragma once
+
+#include <cstdint>
+
 namespace Version
 {
-    constexpr const char* FIRMWARE = "1.0.0";
+    inline constexpr char FIRMWARE[] = "1.0.0";
+    inline constexpr uint8_t PROTOCOL = 1;
 }

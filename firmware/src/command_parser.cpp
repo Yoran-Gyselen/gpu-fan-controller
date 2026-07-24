@@ -1,4 +1,5 @@
 #include "command_parser.h"
+#include "version.h"
 
 #include <cstring>
 #include <cstdlib>
@@ -105,6 +106,11 @@ String CommandParser::execute(char* command)
                 " RPM=" + String(rpm, 0) +
                 " STATE=" + String(fanController.getStateString()) +
                 " FAULT=" + String(fanController.getFaultString());
+        }
+
+        if (strcmp(object, "VERSION") == 0)
+        {
+            return "VERSION " + String(Version::FIRMWARE);
         }
     }
 
