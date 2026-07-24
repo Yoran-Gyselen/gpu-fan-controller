@@ -1,7 +1,5 @@
 #pragma once
 
-#include <Arduino.h>
-
 #include "fan_controller.h"
 
 class CommandParser
@@ -14,5 +12,8 @@ public:
     void communicationReceived();
 
 private:
+    String handleSet();
+    String handleGet();
+
     FanController& fanController;
 };
