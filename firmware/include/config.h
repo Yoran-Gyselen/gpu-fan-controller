@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include <cstdint>
 
 namespace Config
 {
@@ -23,7 +24,7 @@ namespace Config
     constexpr float RPM_FILTER_ALPHA = 0.20f;
 
     // Communication monitor
-    constexpr uint32_t COMMUNICATION_TIMEOUT_MS = 10000;
+    constexpr uint32_t COMMUNICATION_TIMEOUT_MS = 3000;
 
     static constexpr uint32_t STARTUP_BOOST_TIME_MS = 500;
 
