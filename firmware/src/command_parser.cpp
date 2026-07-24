@@ -1,5 +1,5 @@
 #include "command_parser.h"
-#include "version.h"
+#include "device_info.h"
 
 #include <cstring>
 #include <cstdlib>
@@ -110,7 +110,17 @@ String CommandParser::execute(char* command)
 
         if (strcmp(object, "VERSION") == 0)
         {
-            return "VERSION " + String(Version::FIRMWARE);
+            return "VERSION " + String(DeviceInfo::FIRMWARE);
+        }
+
+        if (strcmp(object, "INFO") == 0)
+        {
+            return 
+                "INFO" 
+                " DEVICE=" + String(DeviceInfo::DEVICE) +
+                " MCU=" + String(DeviceInfo::MCU) +
+                " FIRMWARE=" + String(DeviceInfo::FIRMWARE) +
+                " PROTOCOL=" + String(DeviceInfo::PROTOCOL);
         }
     }
 
