@@ -1,6 +1,7 @@
 #include "fan_controller.h"
 #include "config.h"
 
+
 void FanController::begin()
 {
     pwm.begin();
@@ -9,6 +10,7 @@ void FanController::begin()
 
     enterWaitingForHost();
 }
+
 
 void FanController::update()
 {
@@ -127,6 +129,7 @@ void FanController::update()
     }
 }
 
+
 void FanController::setDutyCycle(float duty)
 {
     if (duty < 0.0f)
@@ -150,15 +153,18 @@ void FanController::setDutyCycle(float duty)
     }
 }
 
+
 float FanController::getTargetDutyCycle() const
 {
     return targetDutyCycle;
 }
 
+
 float FanController::getOutputDutyCycle() const
 {
     return outputDutyCycle;
 }
+
 
 void FanController::communicationReceived()
 {
@@ -178,10 +184,12 @@ void FanController::communicationReceived()
     }
 }
 
+
 float FanController::getRPM() const
 {
     return tach.getRPM();
 }
+
 
 void FanController::applyOutputDutyCycle(float duty)
 {
@@ -234,6 +242,7 @@ void FanController::applyOutputDutyCycle(float duty)
     pwm.setDutyCycle(outputDutyCycle);
 }
 
+
 const char* FanController::getStateString() const
 {
     switch (state)
@@ -281,6 +290,22 @@ const char* FanController::getFaultString() const
     return "UNKNOWN";
 }
 
+
+void FanController::clearFaults()
+{
+    fault = Fault::NONE;
+
+    if (state == ControllerState::FAULT)
+    {
+        state = ControllerState::WAITING_FOR_HOST;
+        startupBoostActive = false;
+
+        outputDutyCycle = 0;
+        pwm.setDutyCycle(outputDutyCycle);
+    }
+}
+
+
 void FanController::enterWaitingForHost()
 {
     state = ControllerState::WAITING_FOR_HOST;
@@ -288,6 +313,7 @@ void FanController::enterWaitingForHost()
 
     startupBoostActive = false;
 }
+
 
 void FanController::enterStarting()
 {
@@ -298,6 +324,7 @@ void FanController::enterStarting()
     startupBoostStart = millis();
 }
 
+
 void FanController::enterRunning()
 {
     state = ControllerState::RUNNING;
@@ -307,6 +334,7 @@ void FanController::enterRunning()
     stallDetectionActive = false;
     stallDetected = false;
 }
+
 
 void FanController::enterEmergency(Fault newFault)
 {
@@ -319,6 +347,7 @@ void FanController::enterEmergency(Fault newFault)
     pwm.setDutyCycle(outputDutyCycle);
 }
 
+
 void FanController::enterFault(Fault newFault)
 {
     state = ControllerState::FAULT;
@@ -327,6 +356,7 @@ void FanController::enterFault(Fault newFault)
     startupBoostActive = false;
     stallDetectionActive = false;
 }
+
 
 void FanController::enterRecovering()
 {

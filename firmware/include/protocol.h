@@ -9,7 +9,9 @@ namespace Protocol
 
         inline constexpr char PING[] = "PING";
         inline constexpr char HEARTBEAT[] = "HEARTBEAT";
-        inline constexpr char HELP[] = "HELP";        
+        inline constexpr char HELP[] = "HELP";
+        
+        inline constexpr char CLEAR[] = "CLEAR";
     }
 
     namespace Object
@@ -19,5 +21,6 @@ namespace Protocol
         inline constexpr char STATUS[] = "STATUS";
         inline constexpr char VERSION[] = "VERSION";
         inline constexpr char INFO[] = "INFO";
+        inline constexpr char FAULTS[] = "FAULTS";
     }
 }

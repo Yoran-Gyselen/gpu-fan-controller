@@ -16,6 +16,8 @@ public:
     void setDutyCycle(float duty);
     void communicationReceived();
 
+    void clearFaults();
+
     float getTargetDutyCycle() const;
     float getOutputDutyCycle() const;
     float getRPM() const;

@@ -52,6 +52,12 @@ String CommandParser::execute(char* command)
     }
 
 
+    if (strcmp(verb, Protocol::Verb::CLEAR) == 0)
+    {
+        return handleClear();
+    }
+
+
     return "ERROR UNKNOWN_COMMAND";
 }
 
@@ -173,6 +179,28 @@ String CommandParser::handleHelp()
         "GET VERSION;"
         "GET INFO;"
         "HEARTBEAT";
+}
+
+
+String CommandParser::handleClear()
+{
+    char* object = strtok(nullptr, " ");
+
+    if (object == nullptr)
+    {
+        return "ERROR INVALID_ARGUMENT";
+    }
+
+
+    if (strcmp(object, Protocol::Object::FAULTS) == 0)
+    {
+        fanController.clearFaults();
+
+        return "OK";
+    }
+
+
+    return "ERROR UNKNOWN_COMMAND";
 }
 
 
