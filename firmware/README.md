@@ -135,6 +135,12 @@ Response:
 OK
 ```
 
+If a command line exceeds the receive buffer, the controller responds with:
+
+```text
+ERROR BUFFER_OVERFLOW
+```
+
 The complete command specification is documented in:
 
 ```text

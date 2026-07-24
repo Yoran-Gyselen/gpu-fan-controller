@@ -18,4 +18,5 @@ private:
 
     char rxBuffer[64] = {};
     uint8_t bufferIndex = 0;
+    bool bufferOverflow = false;
 };

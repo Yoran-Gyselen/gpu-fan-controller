@@ -38,6 +38,12 @@ The controller responds with a single line:
 OK
 ```
 
+If a command line exceeds the controller receive buffer, the controller responds with:
+
+```
+ERROR BUFFER_OVERFLOW
+```
+
 ---
 
 # Commands

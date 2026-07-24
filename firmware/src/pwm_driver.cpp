@@ -31,8 +31,6 @@ void PwmDriver::begin()
     setDutyCycle(0);
 
     pwm_set_enabled(slice, true);
-
-    Serial.println("PWM initialized at 25 kHz");
 }
 
 

@@ -2,7 +2,9 @@
 #include "config.h"
 #include "command_parser.h"
 
-SerialManager::SerialManager(FanController& fan) 
+#include <cstring>
+
+SerialManager::SerialManager(FanController& fan)
     : parser(fan)
 {
 }
@@ -11,6 +13,7 @@ void SerialManager::begin()
 {
     Serial.begin(Config::SERIAL_BAUD);
     bufferIndex = 0;
+    bufferOverflow = false;
 }
 
 void SerialManager::update()
@@ -28,9 +31,18 @@ void SerialManager::update()
         {
             rxBuffer[bufferIndex] = '\0';
 
-            String response = parser.execute(rxBuffer);
+            if (bufferOverflow)
+            {
+                Serial.println("ERROR BUFFER_OVERFLOW");
+                bufferIndex = 0;
+                bufferOverflow = false;
+                continue;
+            }
 
-            if (!response.startsWith("ERROR"))
+            char response[128] = {};
+            parser.execute(rxBuffer, response, sizeof(response));
+
+            if (response[0] != '\0' && strncmp(response, "ERROR", 5) != 0)
             {
                 parser.communicationReceived();
             }
@@ -39,6 +51,7 @@ void SerialManager::update()
 
             bufferIndex = 0;
             memset(rxBuffer, 0, sizeof(rxBuffer));
+            continue;
         }
         else
         {

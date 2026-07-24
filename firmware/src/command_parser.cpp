@@ -4,6 +4,7 @@
 
 #include <cstring>
 #include <cstdlib>
+#include <cstdio>
 
 
 CommandParser::CommandParser(FanController& fanController)
@@ -12,65 +13,65 @@ CommandParser::CommandParser(FanController& fanController)
 }
 
 
-String CommandParser::execute(char* command)
+void CommandParser::execute(char* command, char* response, size_t responseSize)
 {
     char* verb = strtok(command, " ");
 
     if (verb == nullptr)
     {
-        return "ERROR INVALID_COMMAND";
+        snprintf(response, responseSize, "ERROR INVALID_COMMAND");
+        return;
     }
-
 
     if (strcmp(verb, Protocol::Verb::PING) == 0)
     {
-        return "PONG";
+        snprintf(response, responseSize, "PONG");
+        return;
     }
-
 
     if (strcmp(verb, Protocol::Verb::HEARTBEAT) == 0)
     {
-        return "OK";
+        snprintf(response, responseSize, "OK");
+        return;
     }
-
 
     if (strcmp(verb, Protocol::Verb::SET) == 0)
     {
-        return handleSet();
+        handleSet(response, responseSize);
+        return;
     }
-
 
     if (strcmp(verb, Protocol::Verb::GET) == 0)
     {
-        return handleGet();
+        handleGet(response, responseSize);
+        return;
     }
-
 
     if (strcmp(verb, Protocol::Verb::HELP) == 0)
     {
-        return handleHelp();
+        handleHelp(response, responseSize);
+        return;
     }
-
 
     if (strcmp(verb, Protocol::Verb::CLEAR) == 0)
     {
-        return handleClear();
+        handleClear(response, responseSize);
+        return;
     }
 
-
-    return "ERROR UNKNOWN_COMMAND";
+    snprintf(response, responseSize, "ERROR UNKNOWN_COMMAND");
 }
 
 
-String CommandParser::handleSet()
+void CommandParser::handleSet(char* response, size_t responseSize)
 {
     char* object = strtok(nullptr, " ");
 
     if (object == nullptr)
     {
-        return "ERROR INVALID_ARGUMENT";
+        snprintf(response, responseSize, "ERROR INVALID_ARGUMENT");
+        return;
     }
-
 
     if (strcmp(object, Protocol::Object::PWM) == 0)
     {
@@ -78,7 +79,8 @@ String CommandParser::handleSet()
 
         if (value == nullptr)
         {
-            return "ERROR INVALID_ARGUMENT";
+            snprintf(response, responseSize, "ERROR INVALID_ARGUMENT");
+            return;
         }
 
         char* end;
@@ -86,121 +88,119 @@ String CommandParser::handleSet()
 
         if (end == value || *end != '\0')
         {
-            return "ERROR INVALID_ARGUMENT";
+            snprintf(response, responseSize, "ERROR INVALID_ARGUMENT");
+            return;
         }
 
-        if (pwm < 0 || pwm > 100)
+        if (pwm < 0.0f || pwm > 100.0f)
         {
-            return "ERROR OUT_OF_RANGE";
+            snprintf(response, responseSize, "ERROR OUT_OF_RANGE");
+            return;
         }
 
         fanController.setDutyCycle(pwm);
-
-        return "OK";
+        snprintf(response, responseSize, "OK");
+        return;
     }
 
-
-    return "ERROR UNKNOWN_COMMAND";
+    snprintf(response, responseSize, "ERROR UNKNOWN_COMMAND");
 }
 
 
-String CommandParser::handleGet()
+void CommandParser::handleGet(char* response, size_t responseSize)
 {
     char* object = strtok(nullptr, " ");
 
     if (object == nullptr)
     {
-        return "ERROR INVALID_ARGUMENT";
+        snprintf(response, responseSize, "ERROR INVALID_ARGUMENT");
+        return;
     }
-
 
     if (strcmp(object, Protocol::Object::PWM) == 0)
     {
         float pwm = fanController.getTargetDutyCycle();
-
-        return "PWM VALUE=" + String(pwm, 1);
+        snprintf(response, responseSize, "PWM VALUE=%.1f", pwm);
+        return;
     }
-
 
     if (strcmp(object, Protocol::Object::RPM) == 0)
     {
         float rpm = fanController.getRPM();
-
-        return "RPM VALUE=" + String(rpm, 0);
+        snprintf(response, responseSize, "RPM VALUE=%.0f", rpm);
+        return;
     }
-
 
     if (strcmp(object, Protocol::Object::STATUS) == 0)
     {
         float target = fanController.getTargetDutyCycle();
         float output = fanController.getOutputDutyCycle();
         float rpm = fanController.getRPM();
-
-        return 
-            "STATUS PWM_TARGET=" + String(target, 0) +
-            " PWM_OUTPUT=" + String(output, 0) +
-            " RPM=" + String(rpm, 0) +
-            " STATE=" + String(fanController.getStateString()) +
-            " FAULT=" + String(fanController.getFaultString());
+        snprintf(
+            response,
+            responseSize,
+            "STATUS PWM_TARGET=%.0f PWM_OUTPUT=%.0f RPM=%.0f STATE=%s FAULT=%s",
+            target,
+            output,
+            rpm,
+            fanController.getStateString(),
+            fanController.getFaultString()
+        );
+        return;
     }
-
 
     if (strcmp(object, Protocol::Object::VERSION) == 0)
     {
-        return "VERSION " + String(DeviceInfo::FIRMWARE);
+        snprintf(response, responseSize, "VERSION %s", DeviceInfo::FIRMWARE);
+        return;
     }
-
 
     if (strcmp(object, Protocol::Object::INFO) == 0)
     {
-        return 
-            "INFO" 
-            " DEVICE=" + String(DeviceInfo::DEVICE) +
-            " MCU=" + String(DeviceInfo::MCU) +
-            " FIRMWARE=" + String(DeviceInfo::FIRMWARE) +
-            " PROTOCOL=" + String(DeviceInfo::PROTOCOL);
+        snprintf(
+            response,
+            responseSize,
+            "INFO DEVICE=%s MCU=%s FIRMWARE=%s PROTOCOL=%u",
+            DeviceInfo::DEVICE,
+            DeviceInfo::MCU,
+            DeviceInfo::FIRMWARE,
+            static_cast<unsigned>(DeviceInfo::PROTOCOL)
+        );
+        return;
     }
 
-
-    return "ERROR UNKNOWN_COMMAND";
+    snprintf(response, responseSize, "ERROR UNKNOWN_COMMAND");
 }
 
 
-String CommandParser::handleHelp()
+void CommandParser::handleHelp(char* response, size_t responseSize)
 {
-    return
-        "COMMANDS "
-        "PING;"
-        "HELP;"
-        "SET PWM <0-100>;"
-        "GET PWM;"
-        "GET RPM;"
-        "GET STATUS;"
-        "GET VERSION;"
-        "GET INFO;"
-        "HEARTBEAT";
+    snprintf(
+        response,
+        responseSize,
+        "COMMANDS PING;HELP;SET PWM <0-100>;GET PWM;GET RPM;GET STATUS;GET VERSION;GET INFO;HEARTBEAT"
+    );
 }
 
 
-String CommandParser::handleClear()
+void CommandParser::handleClear(char* response, size_t responseSize)
 {
     char* object = strtok(nullptr, " ");
 
     if (object == nullptr)
     {
-        return "ERROR INVALID_ARGUMENT";
+        snprintf(response, responseSize, "ERROR INVALID_ARGUMENT");
+        return;
     }
-
 
     if (strcmp(object, Protocol::Object::FAULTS) == 0)
     {
         fanController.clearFaults();
-
-        return "OK";
+        snprintf(response, responseSize, "OK");
+        return;
     }
 
-
-    return "ERROR UNKNOWN_COMMAND";
+    snprintf(response, responseSize, "ERROR UNKNOWN_COMMAND");
 }
 
 

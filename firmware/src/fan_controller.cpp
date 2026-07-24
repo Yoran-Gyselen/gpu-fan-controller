@@ -173,9 +173,9 @@ void FanController::communicationReceived()
     if (state == ControllerState::WAITING_FOR_HOST ||
         state == ControllerState::EMERGENCY)
     {
-        if (targetDutyCycle >= 100.0f)
+        if (targetDutyCycle <= Config::FAN_OFF_THRESHOLD)
         {
-            enterRunning();
+            enterWaitingForHost();
         }
         else
         {
@@ -240,6 +240,18 @@ void FanController::applyOutputDutyCycle(float duty)
     lastOutputUpdate = now;
 
     pwm.setDutyCycle(outputDutyCycle);
+}
+
+
+ControllerState FanController::getState() const
+{
+    return state;
+}
+
+
+Fault FanController::getFault() const
+{
+    return fault;
 }
 
 
@@ -312,6 +324,8 @@ void FanController::enterWaitingForHost()
     fault = Fault::NONE;
 
     startupBoostActive = false;
+    outputDutyCycle = 0;
+    pwm.setDutyCycle(outputDutyCycle);
 }
 
 
