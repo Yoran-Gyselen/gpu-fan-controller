@@ -332,6 +332,7 @@ Future versions may support changing selected parameters through the serial prot
 Examples:
 
 ```text
+SET STARTBOOST 100 500
 SET CONFIG MIN_PWM 20
 SET CONFIG RAMP_UP 20
 SET CONFIG STALL_DELAY 3000
