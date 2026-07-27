@@ -70,5 +70,9 @@ python_version = "3.12"
 strict = true
 mypy_path = ["src"]
 
+[[tool.mypy.overrides]]
+module = "pynvml"
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
