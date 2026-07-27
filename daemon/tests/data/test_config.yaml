@@ -1,0 +1,31 @@
+controller:
+  serial_port: /dev/ttyACM0
+  baudrate: 115200
+
+policy:
+  profile: balanced
+  update_interval: 5
+  temperature_hysteresis: 3
+  pwm_threshold: 5
+
+profiles:
+  silent:
+    curve:
+      - [35, 20]
+      - [50, 40]
+      - [65, 70]
+      - [75, 100]
+
+  balanced:
+    curve:
+      - [30, 20]
+      - [40, 30]
+      - [50, 45]
+      - [60, 70]
+      - [75, 100]
+
+  performance:
+    curve:
+      - [25, 40]
+      - [40, 60]
+      - [60, 100]
