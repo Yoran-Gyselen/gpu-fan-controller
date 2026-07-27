@@ -12,6 +12,7 @@ license = "MIT"
 authors = [
     { name = "Yoran Gyselen", email = "yoran@gyselen.be" }
 ]
+
 keywords = [
     "gpu",
     "fan",
@@ -21,10 +22,6 @@ keywords = [
     "p40",
     "rp2040",
 ]
-
-[project.urls]
-Repository = "https://github.com/Yoran-Gyselen/gpu-fan-controller"
-Issues = "https://github.com/Yoran-Gyselen/gpu-fan-controller/issues"
 
 dependencies = [
     "nvidia-ml-py>=13",
@@ -42,6 +39,10 @@ dev = [
 
 [project.scripts]
 gpu-fanctl = "gpu_fanctl.main:main"
+
+[project.urls]
+Repository = "https://github.com/Yoran-Gyselen/gpu-fan-controller"
+Issues = "https://github.com/Yoran-Gyselen/gpu-fan-controller/issues"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
