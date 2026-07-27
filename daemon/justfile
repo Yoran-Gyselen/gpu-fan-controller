@@ -1,0 +1,23 @@
+default:
+    @just --list
+
+format:
+    uv run ruff format .
+
+lint:
+    uv run ruff check .
+
+lint-fix:
+    uv run ruff check --fix .
+
+typecheck:
+    uv run mypy src
+
+test:
+    uv run pytest
+
+check:
+    uv run ruff format .
+    uv run ruff check --fix .
+    uv run mypy src
+    uv run pytest

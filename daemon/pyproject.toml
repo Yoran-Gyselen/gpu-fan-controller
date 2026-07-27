@@ -36,6 +36,7 @@ dev = [
     "ruff>=0.12",
     "mypy>=1.10",
     "types-pyyaml>=6.0.12.20260724",
+    "pre-commit>=4.6.1",
 ]
 
 [project.scripts]
