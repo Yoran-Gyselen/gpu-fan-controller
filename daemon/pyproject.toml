@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=80", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gpu-fanctl"
+version = "0.1.0"
+description = "GPU Fan Controller Daemon"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [
+    { name = "Yoran Gyselen" }
+]
+
+dependencies = [
+    "nvidia-ml-py>=12.0",
+    "pyserial>=3.5",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.12",
+    "mypy>=1.10",
+]
+
+[project.scripts]
+gpu-fanctl = "gpu_fanctl.main:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
