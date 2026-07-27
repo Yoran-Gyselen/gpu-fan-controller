@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from gpu_fanctl.policy import CurvePoint
+from .models import CurvePoint
 
 
 class FanCurve:
