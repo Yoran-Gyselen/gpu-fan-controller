@@ -1,0 +1,2 @@
+[tool.setuptools.package-data]
+gpu_fanctl = ["py.typed"]

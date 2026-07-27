@@ -1,7 +1,9 @@
 from pathlib import Path
+from typing import Any
 
 import yaml
 
+from .exceptions import ConfigurationError
 from .models import (
     Config,
     ControllerConfig,
@@ -10,9 +12,6 @@ from .models import (
     PolicyConfig,
     ProfileConfig,
 )
-
-from .exceptions import ConfigurationError
-
 
 DEFAULT_CONFIG_PATH = (
     Path(__file__).parents[3] / "config" / "default.yaml"
@@ -43,7 +42,7 @@ def _validate_config(config: Config) -> None:
         )
 
 
-def _parse_config(data: dict) -> Config:
+def _parse_config(data: dict[str, Any]) -> Config:
     controller = ControllerConfig(
         serial_port=data["controller"]["serial_port"],
         baudrate=data["controller"]["baudrate"],

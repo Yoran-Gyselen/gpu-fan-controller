@@ -1,3 +1,4 @@
+from .loader import load_config
 from .models import (
     Config,
     ControllerConfig,
@@ -6,8 +7,6 @@ from .models import (
     PolicyConfig,
     ProfileConfig,
 )
-
-from .loader import load_config
 
 __all__ = [
     "Config",
