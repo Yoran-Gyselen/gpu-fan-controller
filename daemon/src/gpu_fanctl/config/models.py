@@ -1,0 +1,40 @@
+from dataclasses import dataclass
+from enum import Enum, StrEnum
+
+
+class FanProfile(StrEnum, Enum):
+    SILENT = "silent"
+    BALANCED = "balanced"
+    PERFORMANCE = "performance"
+
+
+@dataclass(frozen=True, slots=True)
+class CurvePoint:
+    temperature: int
+    pwm: int
+
+
+@dataclass(frozen=True, slots=True)
+class ControllerConfig:
+    serial_port: str
+    baudrate: int
+
+
+@dataclass(frozen=True, slots=True)
+class PolicyConfig:
+    profile: FanProfile
+    update_interval: int
+    temperature_hysteresis: int
+    pwm_threshold: int
+
+
+@dataclass(frozen=True, slots=True)
+class ProfileConfig:
+    curve: tuple[CurvePoint, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Config:
+    controller: ControllerConfig
+    policy: PolicyConfig
+    profiles: dict[FanProfile, ProfileConfig]
