@@ -1,17 +1,13 @@
 from dataclasses import dataclass
 from enum import Enum, StrEnum
 
+from gpu_fanctl.policy import CurvePoint
+
 
 class FanProfile(StrEnum, Enum):
     SILENT = "silent"
     BALANCED = "balanced"
     PERFORMANCE = "performance"
-
-
-@dataclass(frozen=True, slots=True)
-class CurvePoint:
-    temperature: int
-    pwm: int
 
 
 @dataclass(frozen=True, slots=True)

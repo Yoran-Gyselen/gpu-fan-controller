@@ -3,11 +3,12 @@ from typing import Any
 
 import yaml
 
+from gpu_fanctl.policy import CurvePoint
+
 from .exceptions import ConfigurationError
 from .models import (
     Config,
     ControllerConfig,
-    CurvePoint,
     FanProfile,
     PolicyConfig,
     ProfileConfig,

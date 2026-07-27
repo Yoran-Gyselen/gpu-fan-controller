@@ -2,7 +2,6 @@ from .loader import load_config
 from .models import (
     Config,
     ControllerConfig,
-    CurvePoint,
     FanProfile,
     PolicyConfig,
     ProfileConfig,
@@ -11,7 +10,6 @@ from .models import (
 __all__ = [
     "Config",
     "ControllerConfig",
-    "CurvePoint",
     "FanProfile",
     "PolicyConfig",
     "ProfileConfig",
