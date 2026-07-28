@@ -1,7 +1,15 @@
 from gpu_fanctl.daemon import FanDaemon
 
 
-def test_daemon_creation(config):
-    daemon = FanDaemon(config)
+def test_daemon_creation(
+    config,
+    fake_monitor,
+    fake_policy,
+):
+    daemon = FanDaemon(
+        config=config,
+        gpu_monitor=fake_monitor,
+        policy=fake_policy,
+    )
 
-    assert daemon is not None
+    assert not daemon.running
