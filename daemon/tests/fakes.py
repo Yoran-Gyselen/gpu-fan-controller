@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from gpu_fanctl.controller import ControllerFault, ControllerState, ControllerStatus
 from gpu_fanctl.gpu import GPUState
 from gpu_fanctl.policy import FanCommand
 
@@ -26,3 +27,28 @@ class FakePolicy:
     def calculate(self, gpu: GPUState) -> FanCommand:
         self.last_gpu = gpu
         return self._command
+
+
+class FakeController:
+    """
+    Fake fan controller for unit tests.
+    """
+
+    def __init__(self) -> None:
+        self.last_command = None
+        self.closed = False
+
+    def apply(self, command):
+        self.last_command = command
+
+    def get_status(self) -> ControllerStatus:
+        return ControllerStatus(
+            state=ControllerState.RUNNING,
+            pwm_target=50,
+            pwm_output=50,
+            rpm=1400,
+            fault=ControllerFault.NONE,
+        )
+
+    def close(self) -> None:
+        self.closed = True

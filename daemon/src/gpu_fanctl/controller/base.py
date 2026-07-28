@@ -1,0 +1,34 @@
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+
+from gpu_fanctl.policy import FanCommand
+
+from .models import ControllerStatus
+
+
+class FanController(ABC):
+    """
+    Interface for hardware fan controllers.
+    """
+
+    @abstractmethod
+    def apply(self, command: FanCommand) -> None:
+        """
+        Apply a fan command.
+        """
+        raise NotImplementedError
+
+    @abstractmethod
+    def get_status(self) -> ControllerStatus:
+        """
+        Read controller status.
+        """
+        raise NotImplementedError
+
+    @abstractmethod
+    def close(self) -> None:
+        """
+        Release resources.
+        """
+        raise NotImplementedError
