@@ -61,7 +61,8 @@ class FanDaemon:
                 self.shutdown_event.wait(timeout=self.config.policy.update_interval)
 
         finally:
-            self.stop()
+            if self._running:
+                self.stop()
 
     def update(self) -> None:
 
@@ -102,6 +103,7 @@ class FanDaemon:
 
         logger.info("Stopping GPU fan daemon")
 
+        self.controller.close()
         self.gpu_monitor.close()
 
         self.shutdown_event.set()
