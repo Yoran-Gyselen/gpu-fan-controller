@@ -5,10 +5,11 @@ from .models import (
     ControllerStatus,
     DeviceInfo,
     FirmwareInfo,
+    HelpInfo,
 )
 from .parser import (
     ProtocolError,
-    StatusParser,
+    ProtocolParser,
 )
 
 __all__ = [
@@ -18,6 +19,7 @@ __all__ = [
     "ControllerStatus",
     "DeviceInfo",
     "FirmwareInfo",
+    "HelpInfo",
     "ProtocolError",
-    "StatusParser",
+    "ProtocolParser",
 ]

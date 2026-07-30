@@ -41,3 +41,8 @@ class DeviceInfo:
     mcu: str
     firmware: str
     protocol: int
+
+
+@dataclass(frozen=True, slots=True)
+class HelpInfo:
+    commands: tuple[str, ...]
