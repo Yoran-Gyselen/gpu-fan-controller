@@ -9,7 +9,7 @@ from gpu_fanctl.config import load_config
 from gpu_fanctl.gpu import GPUState
 from gpu_fanctl.policy import CurvePoint, FanCommand, FanCurve
 
-from .fakes import FakeMonitor, FakePolicy
+from .fakes import FakeController, FakeMonitor, FakePolicy
 
 
 @pytest.fixture
@@ -57,3 +57,8 @@ def fake_monitor(gpu_state):
 @pytest.fixture
 def fake_policy(fan_command):
     return FakePolicy(fan_command)
+
+
+@pytest.fixture
+def fake_controller():
+    return FakeController()

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from gpu_fanctl.controller import ControllerFault, ControllerState, ControllerStatus
+from gpu_fanctl.controller import ControllerStatus
+from gpu_fanctl.controller.models import ControllerFault, ControllerState
 from gpu_fanctl.gpu import GPUState
 from gpu_fanctl.policy import FanCommand
 
@@ -30,42 +31,51 @@ class FakePolicy:
 
 
 class FakeController:
-    """
-    Fake fan controller for unit tests.
-    """
-
-    def __init__(self) -> None:
-        self.last_command = None
+    def __init__(self):
+        self.commands = []
+        self.heartbeats = 0
         self.closed = False
 
     def apply(self, command):
-        self.last_command = command
+        self.commands.append(command)
 
-    def get_status(self) -> ControllerStatus:
+    def heartbeat(self):
+        self.heartbeats += 1
+
+    def get_status(self):
         return ControllerStatus(
-            state=ControllerState.RUNNING,
             pwm_target=50,
             pwm_output=50,
-            rpm=1400,
+            rpm=1200,
+            state=ControllerState.RUNNING,
             fault=ControllerFault.NONE,
         )
 
-    def close(self) -> None:
+    def close(self):
         self.closed = True
 
 
 class FakeProtocolClient:
     """
-    Fake protocol transport for testing.
+    Fake protocol transport for controller tests.
     """
 
     def __init__(self) -> None:
         self.messages: list[str] = []
+        self.responses: list[str] = []
         self.closed = False
 
-    def send(self, message: str) -> str:
+    def send(
+        self,
+        message: str,
+    ) -> str:
+
         self.messages.append(message)
-        return "OK"
+
+        if not self.responses:
+            raise RuntimeError("No fake response configured")
+
+        return self.responses.pop(0)
 
     def close(self) -> None:
         self.closed = True

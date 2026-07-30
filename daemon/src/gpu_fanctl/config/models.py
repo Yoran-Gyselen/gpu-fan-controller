@@ -14,6 +14,7 @@ class FanProfile(StrEnum, Enum):
 class ControllerConfig:
     serial_port: str
     baudrate: int
+    timeout: float
 
 
 @dataclass(frozen=True, slots=True)

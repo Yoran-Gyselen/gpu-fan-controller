@@ -27,6 +27,20 @@ class FanController(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    def heartbeat(self) -> None:
+        """
+        Notify the controller that the host is alive.
+        """
+        raise NotImplementedError
+
+    @abstractmethod
+    def clear_faults(self) -> None:
+        """
+        Clear any active controller fault.
+        """
+        raise NotImplementedError
+
+    @abstractmethod
     def close(self) -> None:
         """
         Release resources.

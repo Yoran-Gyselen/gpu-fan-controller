@@ -3,6 +3,9 @@ import signal
 from types import FrameType
 
 from gpu_fanctl.config import load_config
+from gpu_fanctl.controller.parser import ProtocolParser
+from gpu_fanctl.controller.serial_controller import SerialFanController
+from gpu_fanctl.controller.serial_protocol import SerialProtocolClient
 from gpu_fanctl.daemon import FanDaemon
 from gpu_fanctl.gpu import NVMLMonitor
 from gpu_fanctl.logging import setup_logging
@@ -27,11 +30,20 @@ def main() -> None:
 
     policy = CurvePolicy(curve)
 
-    daemon = FanDaemon(
-        config=config,
-        gpu_monitor=gpu_monitor,
-        policy=policy,
+    protocol = SerialProtocolClient(
+        port=config.controller.serial_port,
+        baudrate=config.controller.baudrate,
+        timeout=config.controller.timeout,
     )
+
+    parser = ProtocolParser()
+
+    controller = SerialFanController(
+        client=protocol,
+        parser=parser,
+    )
+
+    daemon = FanDaemon(config=config, gpu_monitor=gpu_monitor, policy=policy, controller=controller)
 
     def shutdown_handler(signum: int, _frame: FrameType | None) -> None:
         logger.info(

@@ -12,6 +12,8 @@ from .parser import (
     ProtocolParser,
 )
 from .protocol import ProtocolClient
+from .serial_controller import SerialFanController
+from .serial_protocol import SerialProtocolClient
 
 __all__ = [
     "FanController",
@@ -24,4 +26,6 @@ __all__ = [
     "ProtocolError",
     "ProtocolParser",
     "ProtocolClient",
+    "SerialProtocolClient",
+    "SerialFanController",
 ]

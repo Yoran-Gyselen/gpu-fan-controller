@@ -37,6 +37,7 @@ def _parse_config(data: dict[str, Any]) -> Config:
     controller = ControllerConfig(
         serial_port=data["controller"]["serial_port"],
         baudrate=data["controller"]["baudrate"],
+        timeout=data["controller"]["timeout"],
     )
 
     policy = PolicyConfig(
