@@ -11,6 +11,7 @@ from .parser import (
     ProtocolError,
     ProtocolParser,
 )
+from .protocol import ProtocolClient
 
 __all__ = [
     "FanController",
@@ -22,4 +23,5 @@ __all__ = [
     "HelpInfo",
     "ProtocolError",
     "ProtocolParser",
+    "ProtocolClient",
 ]

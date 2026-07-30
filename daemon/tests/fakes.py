@@ -52,3 +52,20 @@ class FakeController:
 
     def close(self) -> None:
         self.closed = True
+
+
+class FakeProtocolClient:
+    """
+    Fake protocol transport for testing.
+    """
+
+    def __init__(self) -> None:
+        self.messages: list[str] = []
+        self.closed = False
+
+    def send(self, message: str) -> str:
+        self.messages.append(message)
+        return "OK"
+
+    def close(self) -> None:
+        self.closed = True
