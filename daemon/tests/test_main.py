@@ -29,3 +29,39 @@ def test_main_closes_gpu_monitor_when_controller_initialization_fails(config):
             main()
 
     assert monitor.closed
+
+
+def test_main_closes_protocol_when_daemon_initialization_fails(config):
+    monitor = type(
+        "FakeMonitor",
+        (),
+        {
+            "closed": False,
+            "close": lambda self: setattr(self, "closed", True),
+        },
+    )()
+
+    protocol = type(
+        "FakeProtocol",
+        (),
+        {
+            "closed": False,
+            "close": lambda self: setattr(self, "closed", True),
+        },
+    )()
+
+    with (
+        patch("gpu_fanctl.main.setup_logging"),
+        patch("gpu_fanctl.main.load_config", return_value=config),
+        patch("gpu_fanctl.main.NVMLMonitor", return_value=monitor),
+        patch("gpu_fanctl.main.SerialProtocolClient", return_value=protocol),
+        patch(
+            "gpu_fanctl.main.FanDaemon",
+            side_effect=RuntimeError("Failed to create daemon"),
+        ),
+    ):
+        with pytest.raises(RuntimeError, match="Failed to create daemon"):
+            main()
+
+    assert protocol.closed
+    assert monitor.closed

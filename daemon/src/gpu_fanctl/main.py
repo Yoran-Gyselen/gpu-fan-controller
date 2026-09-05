@@ -43,7 +43,18 @@ def main() -> None:
             client=protocol,
             parser=parser,
         )
+
+        daemon = FanDaemon(
+            config=config,
+            gpu_monitor=gpu_monitor,
+            policy=policy,
+            controller=controller,
+        )
+
     except Exception:
+        if "protocol" in locals():
+            protocol.close()
+
         gpu_monitor.close()
         raise
 
