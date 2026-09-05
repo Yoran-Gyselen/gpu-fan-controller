@@ -206,7 +206,169 @@ def test_recovery_uses_exponential_backoff(
     assert daemon.recovering
 
 
+def test_status_failure_enters_recovery(
+    config,
+    fake_monitor,
+    fake_policy,
+    fake_controller,
+):
+    fake_controller.status_communication_error = True
+
+    daemon = FanDaemon(
+        config=config,
+        gpu_monitor=fake_monitor,
+        policy=fake_policy,
+        controller=fake_controller,
+    )
+
+    with patch("gpu_fanctl.daemon.time.monotonic", return_value=100.0):
+        daemon.update()
+
+    assert daemon.recovering
+
+
+def test_recovery_is_not_started_twice(
+    config,
+    fake_monitor,
+    fake_policy,
+    fake_controller,
+):
+    daemon = FanDaemon(
+        config=config,
+        gpu_monitor=fake_monitor,
+        policy=fake_policy,
+        controller=fake_controller,
+    )
+
+    with patch("gpu_fanctl.daemon.time.monotonic", return_value=100.0):
+        daemon._enter_recovery()
+
+    first_deadline = daemon._next_reconnect
+    first_attempt = daemon._recovery_attempt
+
+    with patch("gpu_fanctl.daemon.time.monotonic", return_value=105.0):
+        daemon._enter_recovery()
+
+    assert daemon._next_reconnect == first_deadline
+    assert daemon._recovery_attempt == first_attempt
+
+
+def test_recovery_backoff_stays_at_30_seconds(
+    config,
+    fake_monitor,
+    fake_policy,
+    fake_controller,
+):
+    fake_controller.communication_error = True
+    fake_controller.reconnect_error = True
+
+    daemon = FanDaemon(
+        config=config,
+        gpu_monitor=fake_monitor,
+        policy=fake_policy,
+        controller=fake_controller,
+    )
+
+    current_time = 100.0
+
+    with patch(
+        "gpu_fanctl.daemon.time.monotonic",
+        side_effect=lambda: current_time,
+    ):
+        daemon.update()
+
+        # Advance through the initial retries.
+        for delay in (1.0, 2.0, 5.0, 10.0, 30.0):
+            current_time += delay
+            daemon._run_recovery_cycle()
+
+        # Further retries should remain 30 seconds apart.
+        current_time += 30.0
+        daemon._run_recovery_cycle()
+
+        current_time += 30.0
+        daemon._run_recovery_cycle()
+
+    assert daemon.recovering
+    assert daemon._recovery_attempt == 7
+
+
 def test_successful_recovery_resets_backoff(
+    config,
+    fake_monitor,
+    fake_policy,
+    fake_controller,
+):
+    fake_controller.communication_error = True
+    fake_controller.reconnect_error = True
+
+    daemon = FanDaemon(
+        config=config,
+        gpu_monitor=fake_monitor,
+        policy=fake_policy,
+        controller=fake_controller,
+    )
+
+    current_time = 100.0
+
+    with patch(
+        "gpu_fanctl.daemon.time.monotonic",
+        side_effect=lambda: current_time,
+    ):
+        daemon.update()
+
+        current_time = 101.0
+        daemon._run_recovery_cycle()
+
+        current_time = 103.0
+        daemon._run_recovery_cycle()
+
+        current_time = 108.0
+        daemon._run_recovery_cycle()
+
+        assert daemon._recovery_attempt == 3
+
+        fake_controller.reconnect_error = False
+
+        current_time = 118.0
+        daemon._run_recovery_cycle()
+
+    assert not daemon.recovering
+    assert daemon._recovery_attempt == 0
+    assert daemon._next_reconnect is None
+
+
+def test_new_failure_restarts_backoff(
+    config,
+    fake_monitor,
+    fake_policy,
+    fake_controller,
+):
+    daemon = FanDaemon(
+        config=config,
+        gpu_monitor=fake_monitor,
+        policy=fake_policy,
+        controller=fake_controller,
+    )
+
+    with patch("gpu_fanctl.daemon.time.monotonic", return_value=100.0):
+        daemon._enter_recovery()
+
+    fake_controller.reconnect_called = False
+
+    with patch("gpu_fanctl.daemon.time.monotonic", return_value=101.0):
+        daemon._run_recovery_cycle()
+
+    assert not daemon.recovering
+
+    with patch("gpu_fanctl.daemon.time.monotonic", return_value=200.0):
+        daemon._enter_recovery()
+
+    assert daemon._recovery_attempt == 0
+    assert daemon._next_reconnect == 201.0
+
+
+def test_update_resumes_after_recovery(
     config,
     fake_monitor,
     fake_policy,
@@ -224,23 +386,27 @@ def test_successful_recovery_resets_backoff(
     with patch("gpu_fanctl.daemon.time.monotonic", return_value=100.0):
         daemon.update()
 
+    assert daemon.recovering
+
     fake_controller.communication_error = False
 
     with patch("gpu_fanctl.daemon.time.monotonic", return_value=101.0):
         daemon._run_recovery_cycle()
 
+    daemon.update()
+
     assert not daemon.recovering
-    assert daemon._recovery_attempt == 0
-    assert daemon._next_reconnect is None
+    assert fake_controller.heartbeats == 1
 
 
-def test_status_failure_enters_recovery(
+def test_gpu_failure_with_controller_failure_enters_recovery(
     config,
     fake_monitor,
     fake_policy,
     fake_controller,
 ):
-    fake_controller.status_communication_error = True
+    fake_monitor.monitor_error = True
+    fake_controller.communication_error = True
 
     daemon = FanDaemon(
         config=config,

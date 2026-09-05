@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from gpu_fanctl.controller import ControllerStatus
 from gpu_fanctl.controller.models import ControllerFault, ControllerState
-from gpu_fanctl.exceptions import ControllerCommunicationError
+from gpu_fanctl.exceptions import ControllerCommunicationError, GPUMonitorError
 from gpu_fanctl.gpu import GPUState
 from gpu_fanctl.policy import FanCommand
 
@@ -12,9 +12,14 @@ class FakeMonitor:
         self._state = state
         self.read_called = False
         self.closed = False
+        self.monitor_error = False
 
     def read(self) -> GPUState:
         self.read_called = True
+
+        if self.monitor_error:
+            raise GPUMonitorError("GPU unavailable")
+
         return self._state
 
     def close(self) -> None:
