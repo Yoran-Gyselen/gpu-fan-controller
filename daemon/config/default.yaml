@@ -1,17 +1,18 @@
 controller:
   serial_port: /dev/ttyACM0
   baudrate: 115200
-  timeout: 1
+  timeout: 1  # seconds
 
 policy:
   profile: balanced
-  update_interval: 5
-  temperature_hysteresis: 3
-  pwm_threshold: 5
+  update_interval: 5  # seconds
+  temperature_hysteresis: 3  # °C
+  pwm_threshold: 5  # percentage points
 
 profiles:
   silent:
     curve:
+      # [temperature °C, PWM %]
       - [35, 20]
       - [50, 40]
       - [65, 70]
@@ -19,6 +20,7 @@ profiles:
 
   balanced:
     curve:
+      # [temperature °C, PWM %]
       - [30, 20]
       - [40, 30]
       - [50, 45]
@@ -27,6 +29,7 @@ profiles:
 
   performance:
     curve:
+      # [temperature °C, PWM %]
       - [25, 40]
       - [40, 60]
       - [60, 100]
