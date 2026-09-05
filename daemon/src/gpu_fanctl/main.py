@@ -1,8 +1,11 @@
 import logging
 import signal
+from dataclasses import replace
 from types import FrameType
 
+from gpu_fanctl.cli import create_parser
 from gpu_fanctl.config import load_config
+from gpu_fanctl.config.models import FanProfile
 from gpu_fanctl.controller.parser import ProtocolParser
 from gpu_fanctl.controller.serial_controller import SerialFanController
 from gpu_fanctl.controller.serial_protocol import SerialProtocolClient
@@ -20,7 +23,19 @@ logger = logging.getLogger(__name__)
 def main() -> None:
     setup_logging()
 
-    config = load_config()
+    cli_parser = create_parser()
+    args = cli_parser.parse_args()
+
+    config = load_config(args.config)
+
+    if args.profile is not None:
+        config = replace(
+            config,
+            policy=replace(
+                config.policy,
+                profile=FanProfile(args.profile),
+            ),
+        )
 
     gpu_monitor = NVMLMonitor()
 

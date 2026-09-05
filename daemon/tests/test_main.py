@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 import pytest
 
+from gpu_fanctl.config.models import FanProfile
 from gpu_fanctl.exceptions import ControllerCommunicationError
 from gpu_fanctl.main import main
 
@@ -142,3 +143,59 @@ def test_main_registers_shutdown_handlers(config):
     registered_handlers[signal.SIGTERM](signal.SIGTERM, None)
 
     assert daemon.shutdown_requested
+
+
+def test_main_uses_default_config_path_when_no_config_argument(config):
+    with (
+        patch("gpu_fanctl.main.setup_logging"),
+        patch("gpu_fanctl.main.load_config", return_value=config) as load_config_mock,
+        patch("gpu_fanctl.main.NVMLMonitor"),
+        patch("gpu_fanctl.main.SerialProtocolClient"),
+        patch("gpu_fanctl.main.FanDaemon") as daemon_mock,
+        patch("gpu_fanctl.main.signal.signal"),
+        patch("sys.argv", ["gpu-fanctl"]),
+    ):
+        main()
+
+    load_config_mock.assert_called_once_with(None)
+    daemon_mock.return_value.run.assert_called_once()
+
+
+def test_main_passes_config_path_to_loader(config):
+    config_path = "/tmp/test-config.yaml"
+
+    with (
+        patch("gpu_fanctl.main.setup_logging"),
+        patch("gpu_fanctl.main.load_config", return_value=config) as load_config_mock,
+        patch("gpu_fanctl.main.NVMLMonitor"),
+        patch("gpu_fanctl.main.SerialProtocolClient"),
+        patch("gpu_fanctl.main.FanDaemon") as daemon_mock,
+        patch("gpu_fanctl.main.signal.signal"),
+        patch(
+            "sys.argv",
+            ["gpu-fanctl", "--config", config_path],
+        ),
+    ):
+        main()
+
+    load_config_mock.assert_called_once_with(config_path)
+    daemon_mock.return_value.run.assert_called_once()
+
+
+def test_main_overrides_configured_profile(config):
+    with (
+        patch("gpu_fanctl.main.setup_logging"),
+        patch("gpu_fanctl.main.load_config", return_value=config),
+        patch("gpu_fanctl.main.NVMLMonitor"),
+        patch("gpu_fanctl.main.SerialProtocolClient"),
+        patch("gpu_fanctl.main.FanCurve") as fan_curve_mock,
+        patch("gpu_fanctl.main.FanDaemon"),
+        patch("gpu_fanctl.main.signal.signal"),
+        patch(
+            "sys.argv",
+            ["gpu-fanctl", "--profile", "performance"],
+        ),
+    ):
+        main()
+
+    fan_curve_mock.assert_called_once_with(config.profiles[FanProfile.PERFORMANCE].curve)
