@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import serial
 
+from gpu_fanctl.exceptions import ControllerCommunicationError
+
 from .protocol import ProtocolClient
 
 
@@ -17,22 +19,32 @@ class SerialProtocolClient(ProtocolClient):
         timeout: float = 1.0,
     ) -> None:
 
-        self._serial = serial.Serial(
-            port=port,
-            baudrate=baudrate,
-            timeout=timeout,
-        )
+        try:
+            self._serial = serial.Serial(
+                port=port,
+                baudrate=baudrate,
+                timeout=timeout,
+            )
+        except serial.SerialException as exc:
+            raise ControllerCommunicationError(f"Failed to open serial port: {port}") from exc
 
     def send(
         self,
         message: str,
     ) -> str:
 
-        self._serial.write(f"{message}\n".encode("ascii"))
+        try:
+            self._serial.write(f"{message}\n".encode("ascii"))
 
-        response = self._serial.readline()
+            response = self._serial.readline()
 
-        return response.decode("ascii").strip()
+            return response.decode("ascii").strip()
+
+        except (serial.SerialException, UnicodeDecodeError) as exc:
+            raise ControllerCommunicationError("Failed to communicate with fan controller") from exc
 
     def close(self) -> None:
-        self._serial.close()
+        try:
+            self._serial.close()
+        except serial.SerialException as exc:
+            raise ControllerCommunicationError("Failed to close serial connection") from exc

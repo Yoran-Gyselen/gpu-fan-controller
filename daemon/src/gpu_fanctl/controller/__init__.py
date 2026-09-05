@@ -1,3 +1,5 @@
+from gpu_fanctl.exceptions import ProtocolError
+
 from .base import FanController
 from .models import (
     ControllerFault,
@@ -7,10 +9,7 @@ from .models import (
     FirmwareInfo,
     HelpInfo,
 )
-from .parser import (
-    ProtocolError,
-    ProtocolParser,
-)
+from .parser import ProtocolParser
 from .protocol import ProtocolClient
 from .serial_controller import SerialFanController
 from .serial_protocol import SerialProtocolClient

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from gpu_fanctl.exceptions import ProtocolError
+
 from .models import (
     ControllerFault,
     ControllerState,
@@ -8,10 +10,6 @@ from .models import (
     FirmwareInfo,
     HelpInfo,
 )
-
-
-class ProtocolError(Exception):
-    pass
 
 
 class ProtocolParser:
