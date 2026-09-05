@@ -103,7 +103,13 @@ def _parse_config(data: dict[str, Any]) -> Config:
 def load_config(path: Path | str | None = None) -> Config:
     config_path = Path(path) if path else DEFAULT_CONFIG_PATH
 
-    with config_path.open("r", encoding="utf-8") as file:
-        data = yaml.safe_load(file)
+    try:
+        with config_path.open("r", encoding="utf-8") as file:
+            data = yaml.safe_load(file)
 
-    return _parse_config(data)
+        return _parse_config(data)
+
+    except ConfigurationError:
+        raise
+    except (OSError, yaml.YAMLError, KeyError, TypeError, ValueError) as exc:
+        raise ConfigurationError(f"Failed to load configuration from {config_path}") from exc

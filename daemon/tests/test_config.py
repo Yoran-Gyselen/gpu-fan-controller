@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from gpu_fanctl.config import (
@@ -6,6 +8,7 @@ from gpu_fanctl.config import (
     FanProfile,
     PolicyConfig,
     ProfileConfig,
+    load_config,
 )
 from gpu_fanctl.config.loader import _validate_config
 from gpu_fanctl.exceptions import ConfigurationError
@@ -157,3 +160,78 @@ def test_duplicate_curve_temperature_is_rejected():
         match="temperatures must be strictly increasing",
     ):
         _validate_config(config)
+
+
+def test_invalid_yaml_raises_configuration_error(
+    tmp_path: Path,
+):
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(
+        "controller:\n  serial_port: [invalid\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ConfigurationError, match="Failed to load configuration"):
+        load_config(config_file)
+
+
+def test_missing_required_field_raises_configuration_error(
+    tmp_path: Path,
+):
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(
+        "controller:\n"
+        "  baudrate: 115200\n"
+        "  timeout: 1.0\n"
+        "policy:\n"
+        "  profile: balanced\n"
+        "  update_interval: 1\n"
+        "  temperature_hysteresis: 2\n"
+        "  pwm_threshold: 5\n"
+        "profiles:\n"
+        "  balanced:\n"
+        "    curve:\n"
+        "      - [40, 20]\n"
+        "      - [60, 50]\n"
+        "      - [80, 100]\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ConfigurationError, match="Failed to load configuration"):
+        load_config(config_file)
+
+
+def test_invalid_profile_raises_configuration_error(
+    tmp_path: Path,
+):
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(
+        "controller:\n"
+        "  serial_port: /dev/ttyACM0\n"
+        "  baudrate: 115200\n"
+        "  timeout: 1.0\n"
+        "policy:\n"
+        "  profile: invalid\n"
+        "  update_interval: 1\n"
+        "  temperature_hysteresis: 2\n"
+        "  pwm_threshold: 5\n"
+        "profiles:\n"
+        "  balanced:\n"
+        "    curve:\n"
+        "      - [40, 20]\n"
+        "      - [60, 50]\n"
+        "      - [80, 100]\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ConfigurationError, match="Failed to load configuration"):
+        load_config(config_file)
+
+
+def test_missing_configuration_file_raises_configuration_error(
+    tmp_path: Path,
+):
+    config_file = tmp_path / "missing.yaml"
+
+    with pytest.raises(ConfigurationError, match="Failed to load configuration"):
+        load_config(config_file)
