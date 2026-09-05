@@ -18,21 +18,26 @@ class SerialProtocolClient(ProtocolClient):
         baudrate: int = 115200,
         timeout: float = 1.0,
     ) -> None:
+        self._port = port
+        self._baudrate = baudrate
+        self._timeout = timeout
 
+        self._serial = self._open()
+
+    def _open(self) -> serial.Serial:
         try:
-            self._serial = serial.Serial(
-                port=port,
-                baudrate=baudrate,
-                timeout=timeout,
+            return serial.Serial(
+                port=self._port,
+                baudrate=self._baudrate,
+                timeout=self._timeout,
             )
         except serial.SerialException as exc:
-            raise ControllerCommunicationError(f"Failed to open serial port: {port}") from exc
+            raise ControllerCommunicationError(f"Failed to open serial port: {self._port}") from exc
 
     def send(
         self,
         message: str,
     ) -> str:
-
         try:
             self._serial.write(f"{message}\n".encode("ascii"))
 
@@ -42,6 +47,14 @@ class SerialProtocolClient(ProtocolClient):
 
         except (serial.SerialException, UnicodeDecodeError) as exc:
             raise ControllerCommunicationError("Failed to communicate with fan controller") from exc
+
+    def reconnect(self) -> None:
+        try:
+            self._serial.close()
+        except serial.SerialException as exc:
+            raise ControllerCommunicationError("Failed to close serial connection") from exc
+
+        self._serial = self._open()
 
     def close(self) -> None:
         try:

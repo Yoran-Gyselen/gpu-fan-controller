@@ -41,6 +41,13 @@ class FanController(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    def reconnect(self) -> None:
+        """
+        Reconnect to the fan controller.
+        """
+        raise NotImplementedError
+
+    @abstractmethod
     def close(self) -> None:
         """
         Release resources.

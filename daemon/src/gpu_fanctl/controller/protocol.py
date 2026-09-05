@@ -19,6 +19,13 @@ class ProtocolClient(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    def reconnect(self) -> None:
+        """
+        Reconnect the transport.
+        """
+        raise NotImplementedError
+
+    @abstractmethod
     def close(self) -> None:
         """
         Close the transport.

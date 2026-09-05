@@ -3,6 +3,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 import serial
 
+from gpu_fanctl.controller.serial_controller import SerialFanController
 from gpu_fanctl.controller.serial_protocol import SerialProtocolClient
 from gpu_fanctl.exceptions import ControllerCommunicationError
 
@@ -88,6 +89,42 @@ def test_serial_protocol_client_decode_failure():
             match="Failed to communicate with fan controller",
         ):
             client.send("HEARTBEAT")
+
+
+def test_serial_fan_controller_reconnect():
+    client = MagicMock()
+    parser = MagicMock()
+
+    controller = SerialFanController(
+        client=client,
+        parser=parser,
+    )
+
+    controller.reconnect()
+
+    client.reconnect.assert_called_once()
+
+
+def test_serial_protocol_client_reconnect():
+    first_serial = MagicMock()
+    second_serial = MagicMock()
+
+    with patch(
+        "gpu_fanctl.controller.serial_protocol.serial.Serial",
+        side_effect=[first_serial, second_serial],
+    ) as serial_mock:
+        client = SerialProtocolClient(port="/dev/ttyUSB0")
+
+        client.reconnect()
+
+    first_serial.close.assert_called_once()
+
+    assert serial_mock.call_count == 2
+    serial_mock.assert_called_with(
+        port="/dev/ttyUSB0",
+        baudrate=115200,
+        timeout=1.0,
+    )
 
 
 def test_serial_protocol_client_close():

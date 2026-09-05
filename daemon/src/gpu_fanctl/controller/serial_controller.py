@@ -48,5 +48,8 @@ class SerialFanController(FanController):
 
         self._parser.parse_ok(response)
 
+    def reconnect(self) -> None:
+        self._client.reconnect()
+
     def close(self) -> None:
         self._client.close()

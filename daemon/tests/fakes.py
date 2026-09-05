@@ -34,6 +34,7 @@ class FakeController:
     def __init__(self):
         self.commands = []
         self.heartbeats = 0
+        self.reconnect_called = False
         self.closed = False
 
     def apply(self, command):
@@ -51,6 +52,9 @@ class FakeController:
             fault=ControllerFault.NONE,
         )
 
+    def reconnect(self):
+        self.reconnect_called = True
+
     def close(self):
         self.closed = True
 
@@ -63,6 +67,7 @@ class FakeProtocolClient:
     def __init__(self) -> None:
         self.messages: list[str] = []
         self.responses: list[str] = []
+        self.reconnect_called = False
         self.closed = False
 
     def send(
@@ -76,6 +81,9 @@ class FakeProtocolClient:
             raise RuntimeError("No fake response configured")
 
         return self.responses.pop(0)
+
+    def reconnect(self) -> None:
+        self.reconnect_called = True
 
     def close(self) -> None:
         self.closed = True
