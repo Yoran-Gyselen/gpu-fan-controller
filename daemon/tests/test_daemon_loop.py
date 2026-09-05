@@ -484,3 +484,54 @@ def test_stop_closes_resources_when_fan_failsafe_command_fails(
     assert fake_controller.closed
     assert fake_monitor.closed
     assert not daemon.running
+
+
+def test_run_stops_cleanly_when_shutdown_requested(
+    config,
+    fake_monitor,
+    fake_policy,
+    fake_controller,
+):
+    daemon = FanDaemon(
+        config=config,
+        gpu_monitor=fake_monitor,
+        policy=fake_policy,
+        controller=fake_controller,
+    )
+
+    daemon.request_shutdown()
+    daemon.run()
+
+    assert not daemon.running
+    assert fake_controller.closed
+    assert fake_monitor.closed
+
+
+def test_recovery_wait_is_interruptible_by_shutdown(
+    config,
+    fake_monitor,
+    fake_policy,
+    fake_controller,
+):
+    daemon = FanDaemon(
+        config=config,
+        gpu_monitor=fake_monitor,
+        policy=fake_policy,
+        controller=fake_controller,
+    )
+
+    with patch("gpu_fanctl.daemon.time.monotonic", return_value=100.0):
+        daemon._enter_recovery()
+
+    daemon.shutdown_event.set()
+
+    with (
+        patch("gpu_fanctl.daemon.time.monotonic", return_value=100.5),
+        patch.object(
+            fake_controller,
+            "reconnect",
+        ) as reconnect,
+    ):
+        daemon._run_recovery_cycle()
+
+    reconnect.assert_not_called()
