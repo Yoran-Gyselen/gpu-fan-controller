@@ -3,9 +3,9 @@ from typing import Any
 
 import yaml
 
+from gpu_fanctl.exceptions import ConfigurationError
 from gpu_fanctl.policy import CurvePoint
 
-from .exceptions import ConfigurationError
 from .models import (
     Config,
     ControllerConfig,
@@ -18,19 +18,44 @@ DEFAULT_CONFIG_PATH = Path(__file__).parents[3] / "config" / "default.yaml"
 
 
 def _validate_config(config: Config) -> None:
+    if not config.controller.serial_port.strip():
+        raise ConfigurationError("Serial port must not be empty")
+
     if config.controller.baudrate <= 0:
         raise ConfigurationError("Baudrate must be positive")
+
+    if config.controller.timeout <= 0:
+        raise ConfigurationError("Serial timeout must be positive")
 
     if config.policy.update_interval <= 0:
         raise ConfigurationError("Update interval must be positive")
 
+    if config.policy.temperature_hysteresis < 0:
+        raise ConfigurationError("Temperature hysteresis must not be negative")
+
+    if config.policy.pwm_threshold < 0:
+        raise ConfigurationError("PWM threshold must not be negative")
+
+    if config.policy.profile not in config.profiles:
+        raise ConfigurationError(f"Unknown active profile: {config.policy.profile}")
+
     for profile, profile_config in config.profiles.items():
+        if not profile_config.curve:
+            raise ConfigurationError(f"Fan curve for {profile} must not be empty")
+
+        previous_temperature: int | None = None
+
         for point in profile_config.curve:
             if not 0 <= point.pwm <= 100:
                 raise ConfigurationError(f"Invalid PWM in {profile}: {point.pwm}")
 
-    if config.policy.profile not in config.profiles:
-        raise ConfigurationError(f"Unknown active profile: {config.policy.profile}")
+            if previous_temperature is not None:
+                if point.temperature <= previous_temperature:
+                    raise ConfigurationError(
+                        f"Fan curve temperatures must be strictly increasing in {profile}"
+                    )
+
+            previous_temperature = point.temperature
 
 
 def _parse_config(data: dict[str, Any]) -> Config:

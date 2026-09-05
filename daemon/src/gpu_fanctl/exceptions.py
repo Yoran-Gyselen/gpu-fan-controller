@@ -1,3 +1,7 @@
+class ConfigurationError(Exception):
+    """Configuration is invalid."""
+
+
 class GPUMonitorError(Exception):
     """Unable to read GPU telemetry."""
 

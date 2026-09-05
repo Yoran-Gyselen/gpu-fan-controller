@@ -1,0 +1,159 @@
+import pytest
+
+from gpu_fanctl.config import (
+    Config,
+    ControllerConfig,
+    FanProfile,
+    PolicyConfig,
+    ProfileConfig,
+)
+from gpu_fanctl.config.loader import _validate_config
+from gpu_fanctl.exceptions import ConfigurationError
+from gpu_fanctl.policy import CurvePoint
+
+
+def make_config(
+    *,
+    serial_port: str = "/dev/ttyACM0",
+    baudrate: int = 115200,
+    timeout: float = 1.0,
+    profile: FanProfile = FanProfile.BALANCED,
+    update_interval: int = 1,
+    temperature_hysteresis: int = 2,
+    pwm_threshold: int = 5,
+    curve: tuple[CurvePoint, ...] = (
+        CurvePoint(40, 20),
+        CurvePoint(60, 50),
+        CurvePoint(80, 100),
+    ),
+) -> Config:
+    return Config(
+        controller=ControllerConfig(
+            serial_port=serial_port,
+            baudrate=baudrate,
+            timeout=timeout,
+        ),
+        policy=PolicyConfig(
+            profile=profile,
+            update_interval=update_interval,
+            temperature_hysteresis=temperature_hysteresis,
+            pwm_threshold=pwm_threshold,
+        ),
+        profiles={
+            FanProfile.BALANCED: ProfileConfig(curve=curve),
+        },
+    )
+
+
+def test_valid_config():
+    config = make_config()
+
+    _validate_config(config)
+
+
+def test_empty_serial_port_is_rejected():
+    config = make_config(serial_port="   ")
+
+    with pytest.raises(ConfigurationError, match="Serial port must not be empty"):
+        _validate_config(config)
+
+
+def test_non_positive_baudrate_is_rejected():
+    config = make_config(baudrate=0)
+
+    with pytest.raises(ConfigurationError, match="Baudrate must be positive"):
+        _validate_config(config)
+
+
+def test_non_positive_timeout_is_rejected():
+    config = make_config(timeout=0)
+
+    with pytest.raises(ConfigurationError, match="Serial timeout must be positive"):
+        _validate_config(config)
+
+
+def test_non_positive_update_interval_is_rejected():
+    config = make_config(update_interval=0)
+
+    with pytest.raises(ConfigurationError, match="Update interval must be positive"):
+        _validate_config(config)
+
+
+def test_negative_temperature_hysteresis_is_rejected():
+    config = make_config(temperature_hysteresis=-1)
+
+    with pytest.raises(
+        ConfigurationError,
+        match="Temperature hysteresis must not be negative",
+    ):
+        _validate_config(config)
+
+
+def test_negative_pwm_threshold_is_rejected():
+    config = make_config(pwm_threshold=-1)
+
+    with pytest.raises(
+        ConfigurationError,
+        match="PWM threshold must not be negative",
+    ):
+        _validate_config(config)
+
+
+def test_unknown_active_profile_is_rejected():
+    config = make_config(profile=FanProfile.SILENT)
+
+    with pytest.raises(ConfigurationError, match="Unknown active profile"):
+        _validate_config(config)
+
+
+@pytest.mark.parametrize("pwm", [-1, 101])
+def test_pwm_out_of_range_is_rejected(pwm: int):
+    config = make_config(
+        curve=(
+            CurvePoint(40, pwm),
+            CurvePoint(60, 50),
+            CurvePoint(80, 100),
+        )
+    )
+
+    with pytest.raises(ConfigurationError, match="Invalid PWM"):
+        _validate_config(config)
+
+
+def test_empty_curve_is_rejected():
+    config = make_config(curve=())
+
+    with pytest.raises(ConfigurationError, match="must not be empty"):
+        _validate_config(config)
+
+
+def test_curve_temperatures_must_be_strictly_increasing():
+    config = make_config(
+        curve=(
+            CurvePoint(40, 20),
+            CurvePoint(60, 50),
+            CurvePoint(50, 100),
+        )
+    )
+
+    with pytest.raises(
+        ConfigurationError,
+        match="temperatures must be strictly increasing",
+    ):
+        _validate_config(config)
+
+
+def test_duplicate_curve_temperature_is_rejected():
+    config = make_config(
+        curve=(
+            CurvePoint(40, 20),
+            CurvePoint(60, 50),
+            CurvePoint(60, 100),
+        )
+    )
+
+    with pytest.raises(
+        ConfigurationError,
+        match="temperatures must be strictly increasing",
+    ):
+        _validate_config(config)
