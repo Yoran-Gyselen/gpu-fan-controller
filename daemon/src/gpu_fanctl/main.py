@@ -24,26 +24,35 @@ def main() -> None:
 
     gpu_monitor = NVMLMonitor()
 
-    profile = config.profiles[config.policy.profile]
+    try:
+        profile = config.profiles[config.policy.profile]
 
-    curve = FanCurve(profile.curve)
+        curve = FanCurve(profile.curve)
 
-    policy = CurvePolicy(curve)
+        policy = CurvePolicy(curve)
 
-    protocol = SerialProtocolClient(
-        port=config.controller.serial_port,
-        baudrate=config.controller.baudrate,
-        timeout=config.controller.timeout,
+        protocol = SerialProtocolClient(
+            port=config.controller.serial_port,
+            baudrate=config.controller.baudrate,
+            timeout=config.controller.timeout,
+        )
+
+        parser = ProtocolParser()
+
+        controller = SerialFanController(
+            client=protocol,
+            parser=parser,
+        )
+    except Exception:
+        gpu_monitor.close()
+        raise
+
+    daemon = FanDaemon(
+        config=config,
+        gpu_monitor=gpu_monitor,
+        policy=policy,
+        controller=controller,
     )
-
-    parser = ProtocolParser()
-
-    controller = SerialFanController(
-        client=protocol,
-        parser=parser,
-    )
-
-    daemon = FanDaemon(config=config, gpu_monitor=gpu_monitor, policy=policy, controller=controller)
 
     def shutdown_handler(signum: int, _frame: FrameType | None) -> None:
         logger.info(

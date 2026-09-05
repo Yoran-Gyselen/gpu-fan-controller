@@ -1,0 +1,31 @@
+from unittest.mock import patch
+
+import pytest
+
+from gpu_fanctl.exceptions import ControllerCommunicationError
+from gpu_fanctl.main import main
+
+
+def test_main_closes_gpu_monitor_when_controller_initialization_fails(config):
+    monitor = type(
+        "FakeMonitor",
+        (),
+        {
+            "closed": False,
+            "close": lambda self: setattr(self, "closed", True),
+        },
+    )()
+
+    with (
+        patch("gpu_fanctl.main.setup_logging"),
+        patch("gpu_fanctl.main.load_config", return_value=config),
+        patch("gpu_fanctl.main.NVMLMonitor", return_value=monitor),
+        patch(
+            "gpu_fanctl.main.SerialProtocolClient",
+            side_effect=ControllerCommunicationError("Disconnected"),
+        ),
+    ):
+        with pytest.raises(ControllerCommunicationError):
+            main()
+
+    assert monitor.closed
