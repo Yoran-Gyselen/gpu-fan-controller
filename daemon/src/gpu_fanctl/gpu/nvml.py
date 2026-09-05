@@ -3,6 +3,8 @@ from datetime import datetime
 
 import pynvml
 
+from gpu_fanctl.exceptions import GPUMonitorError
+
 from .base import GPUMonitor
 from .models import GPUState
 
@@ -20,16 +22,20 @@ class NVMLMonitor(GPUMonitor):
         logger.info("NVML initialized")
 
     def read(self) -> GPUState:
-        temperature = pynvml.nvmlDeviceGetTemperature(
-            self.handle,
-            pynvml.NVML_TEMPERATURE_GPU,
-        )
+        try:
+            temperature = pynvml.nvmlDeviceGetTemperature(
+                self.handle,
+                pynvml.NVML_TEMPERATURE_GPU,
+            )
 
-        utilization = pynvml.nvmlDeviceGetUtilizationRates(self.handle)
+            utilization = pynvml.nvmlDeviceGetUtilizationRates(self.handle)
 
-        power = pynvml.nvmlDeviceGetPowerUsage(self.handle) / 1000
+            power = pynvml.nvmlDeviceGetPowerUsage(self.handle) / 1000
 
-        memory = pynvml.nvmlDeviceGetMemoryInfo(self.handle)
+            memory = pynvml.nvmlDeviceGetMemoryInfo(self.handle)
+
+        except pynvml.NVMLError as exc:
+            raise GPUMonitorError("Failed to read GPU telemetry") from exc
 
         return GPUState(
             temperature=temperature,

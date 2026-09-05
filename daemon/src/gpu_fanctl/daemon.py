@@ -5,6 +5,7 @@ from threading import Event
 
 from gpu_fanctl.config import Config
 from gpu_fanctl.controller.base import FanController
+from gpu_fanctl.exceptions import ControllerCommunicationError, GPUMonitorError
 from gpu_fanctl.gpu import GPUMonitor
 from gpu_fanctl.policy import FanPolicy
 from gpu_fanctl.policy.models import FanCommand
@@ -65,8 +66,17 @@ class FanDaemon:
                 self.stop()
 
     def update(self) -> None:
+        try:
+            gpu = self.gpu_monitor.read()
+        except GPUMonitorError:
+            logger.exception("Failed to read GPU telemetry")
 
-        gpu = self.gpu_monitor.read()
+            try:
+                self.controller.apply(FanCommand(pwm=100))
+            except ControllerCommunicationError:
+                logger.exception("Failed to activate 100%% fan failsafe after GPU monitor failure")
+
+            return
 
         command = self.policy.calculate(gpu)
 
