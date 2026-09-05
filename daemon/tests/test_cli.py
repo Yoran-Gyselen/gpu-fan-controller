@@ -45,3 +45,27 @@ def test_version_argument(capsys):
 
     assert exc_info.value.code == 0
     assert "gpu-fanctl" in capsys.readouterr().out
+
+
+def test_help_argument(capsys):
+    parser = create_parser()
+
+    with pytest.raises(SystemExit) as exc_info:
+        parser.parse_args(["--help"])
+
+    assert exc_info.value.code == 0
+    output = capsys.readouterr().out
+
+    assert "usage:" in output
+    assert "--config" in output
+    assert "--profile" in output
+    assert "--version" in output
+
+
+def test_invalid_profile_is_rejected():
+    parser = create_parser()
+
+    with pytest.raises(SystemExit) as exc_info:
+        parser.parse_args(["--profile", "invalid"])
+
+    assert exc_info.value.code == 2
