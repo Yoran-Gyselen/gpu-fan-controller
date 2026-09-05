@@ -1,3 +1,5 @@
+import pytest
+
 from gpu_fanctl.cli import create_parser
 
 
@@ -33,3 +35,13 @@ def test_profile_defaults_to_none():
     parser = create_parser()
     args = parser.parse_args([])
     assert args.profile is None
+
+
+def test_version_argument(capsys):
+    parser = create_parser()
+
+    with pytest.raises(SystemExit) as exc_info:
+        parser.parse_args(["--version"])
+
+    assert exc_info.value.code == 0
+    assert "gpu-fanctl" in capsys.readouterr().out

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import argparse
 
+from gpu_fanctl.version import __version__
+
 
 def create_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -23,7 +25,7 @@ def create_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version",
         action="version",
-        version="gpu-fanctl 0.1.0",
+        version=f"%(prog)s {__version__}",
     )
 
     return parser
