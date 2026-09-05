@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from threading import Event
 
 from gpu_fanctl.config import Config
@@ -18,6 +19,8 @@ class FanDaemon:
     Main application daemon.
     """
 
+    RECOVERY_DELAYS = (1.0, 2.0, 5.0, 10.0, 30.0)
+
     def __init__(
         self,
         config: Config,
@@ -34,9 +37,16 @@ class FanDaemon:
         self._running = False
         self.last_pwm: int | None = None
 
+        self._recovery_attempt = 0
+        self._next_reconnect: float | None = None
+
     @property
     def running(self) -> bool:
         return self._running
+
+    @property
+    def recovering(self) -> bool:
+        return self._next_reconnect is not None
 
     def start(self) -> None:
         if self._running:
@@ -57,9 +67,17 @@ class FanDaemon:
 
         try:
             while not self.shutdown_event.is_set():
-                self.update()
+                if self.recovering:
+                    self._run_recovery_cycle()
+                else:
+                    self.update()
 
-                self.shutdown_event.wait(timeout=self.config.policy.update_interval)
+                if self.recovering:
+                    continue
+
+                self.shutdown_event.wait(
+                    timeout=self.config.policy.update_interval,
+                )
 
         finally:
             if self._running:
@@ -75,18 +93,25 @@ class FanDaemon:
                 self.controller.apply(FanCommand(pwm=100))
             except ControllerCommunicationError:
                 logger.exception("Failed to activate 100%% fan failsafe after GPU monitor failure")
+                self._enter_recovery()
 
             return
 
         command = self.policy.calculate(gpu)
 
-        if self.should_update_pwm(command):
-            self.controller.apply(command)
-            self.last_pwm = command.pwm
+        try:
+            if self.should_update_pwm(command):
+                self.controller.apply(command)
+                self.last_pwm = command.pwm
 
-        self.controller.heartbeat()
+            self.controller.heartbeat()
 
-        status = self.controller.get_status()
+            status = self.controller.get_status()
+
+        except ControllerCommunicationError:
+            logger.exception("Fan controller communication failed")
+            self._enter_recovery()
+            return
 
         logger.info(
             "Target PWM=%s%% RPM=%s STATE=%s",
@@ -99,13 +124,63 @@ class FanDaemon:
         self,
         command: FanCommand,
     ) -> bool:
-
         if self.last_pwm is None:
             return True
 
         threshold = self.config.policy.pwm_threshold
 
         return abs(command.pwm - self.last_pwm) >= threshold
+
+    def _enter_recovery(self) -> None:
+        if self.recovering:
+            return
+
+        delay = self.RECOVERY_DELAYS[0]
+
+        self._recovery_attempt = 0
+        self._next_reconnect = time.monotonic() + delay
+
+        logger.warning(
+            "Fan controller communication lost; next reconnect attempt in %.1f seconds",
+            delay,
+        )
+
+    def _run_recovery_cycle(self) -> None:
+        if self._next_reconnect is None:
+            return
+
+        remaining = self._next_reconnect - time.monotonic()
+
+        if remaining > 0:
+            self.shutdown_event.wait(timeout=remaining)
+            return
+
+        try:
+            self.controller.reconnect()
+        except ControllerCommunicationError:
+            self._recovery_attempt += 1
+
+            delay = self.RECOVERY_DELAYS[
+                min(
+                    self._recovery_attempt,
+                    len(self.RECOVERY_DELAYS) - 1,
+                )
+            ]
+
+            self._next_reconnect = time.monotonic() + delay
+
+            logger.warning(
+                "Fan controller reconnect failed; next attempt in %.1f seconds",
+                delay,
+                exc_info=True,
+            )
+
+            return
+
+        logger.info("Fan controller connection recovered")
+
+        self._recovery_attempt = 0
+        self._next_reconnect = None
 
     def stop(self) -> None:
         if not self._running:

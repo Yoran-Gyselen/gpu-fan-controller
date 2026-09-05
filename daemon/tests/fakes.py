@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from gpu_fanctl.controller import ControllerStatus
 from gpu_fanctl.controller.models import ControllerFault, ControllerState
+from gpu_fanctl.exceptions import ControllerCommunicationError
 from gpu_fanctl.gpu import GPUState
 from gpu_fanctl.policy import FanCommand
 
@@ -36,14 +37,23 @@ class FakeController:
         self.heartbeats = 0
         self.reconnect_called = False
         self.closed = False
+        self.communication_error = False
+        self.reconnect_error = False
+        self.status_communication_error = False
 
     def apply(self, command):
+        if self.communication_error:
+            raise ControllerCommunicationError("Disconnected")
+
         self.commands.append(command)
 
     def heartbeat(self):
         self.heartbeats += 1
 
     def get_status(self):
+        if self.status_communication_error:
+            raise ControllerCommunicationError("Disconnected")
+
         return ControllerStatus(
             pwm_target=50,
             pwm_output=50,
@@ -53,6 +63,9 @@ class FakeController:
         )
 
     def reconnect(self):
+        if self.reconnect_error:
+            raise ControllerCommunicationError("Still disconnected")
+
         self.reconnect_called = True
 
     def close(self):
