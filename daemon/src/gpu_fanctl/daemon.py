@@ -188,8 +188,20 @@ class FanDaemon:
 
         logger.info("Stopping GPU fan daemon")
 
-        self.controller.close()
-        self.gpu_monitor.close()
+        try:
+            self.controller.apply(FanCommand(pwm=100))
+        except ControllerCommunicationError:
+            logger.exception("Failed to activate 100%% fan during shutdown")
+
+        try:
+            self.controller.close()
+        except ControllerCommunicationError:
+            logger.exception("Failed to close fan controller during shutdown")
+
+        try:
+            self.gpu_monitor.close()
+        except Exception:
+            logger.exception("Failed to close GPU monitor during shutdown")
 
         self.shutdown_event.set()
         self._running = False

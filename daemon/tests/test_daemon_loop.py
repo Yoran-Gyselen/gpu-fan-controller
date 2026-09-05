@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from gpu_fanctl.daemon import FanDaemon
 from gpu_fanctl.exceptions import ControllerCommunicationError, GPUMonitorError
+from gpu_fanctl.policy.models import FanCommand
 
 
 def test_daemon_update(
@@ -439,3 +440,47 @@ def test_request_shutdown_sets_shutdown_event(
     daemon.request_shutdown()
 
     assert daemon.shutdown_event.is_set()
+
+
+def test_stop_commands_full_fan_before_closing_controller(
+    config,
+    fake_monitor,
+    fake_policy,
+    fake_controller,
+):
+    daemon = FanDaemon(
+        config=config,
+        gpu_monitor=fake_monitor,
+        policy=fake_policy,
+        controller=fake_controller,
+    )
+
+    daemon.start()
+    daemon.stop()
+
+    assert fake_controller.commands == [FanCommand(pwm=100)]
+    assert fake_controller.closed
+    assert fake_monitor.closed
+
+
+def test_stop_closes_resources_when_fan_failsafe_command_fails(
+    config,
+    fake_monitor,
+    fake_policy,
+    fake_controller,
+):
+    fake_controller.communication_error = True
+
+    daemon = FanDaemon(
+        config=config,
+        gpu_monitor=fake_monitor,
+        policy=fake_policy,
+        controller=fake_controller,
+    )
+
+    daemon.start()
+    daemon.stop()
+
+    assert fake_controller.closed
+    assert fake_monitor.closed
+    assert not daemon.running
