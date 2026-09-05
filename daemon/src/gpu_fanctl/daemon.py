@@ -193,3 +193,7 @@ class FanDaemon:
 
         self.shutdown_event.set()
         self._running = False
+
+    def request_shutdown(self) -> None:
+        logger.info("Shutdown requested")
+        self.shutdown_event.set()

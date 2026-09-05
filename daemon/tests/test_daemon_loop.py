@@ -419,3 +419,23 @@ def test_gpu_failure_with_controller_failure_enters_recovery(
         daemon.update()
 
     assert daemon.recovering
+
+
+def test_request_shutdown_sets_shutdown_event(
+    config,
+    fake_monitor,
+    fake_policy,
+    fake_controller,
+):
+    daemon = FanDaemon(
+        config=config,
+        gpu_monitor=fake_monitor,
+        policy=fake_policy,
+        controller=fake_controller,
+    )
+
+    assert not daemon.shutdown_event.is_set()
+
+    daemon.request_shutdown()
+
+    assert daemon.shutdown_event.is_set()

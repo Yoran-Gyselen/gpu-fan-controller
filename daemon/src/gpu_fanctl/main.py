@@ -51,7 +51,7 @@ def main() -> None:
             signum,
         )
 
-        daemon.stop()
+        daemon.request_shutdown()
 
     signal.signal(
         signal.SIGINT,
