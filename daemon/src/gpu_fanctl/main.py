@@ -24,6 +24,8 @@ def main() -> None:
 
     gpu_monitor = NVMLMonitor()
 
+    protocol: SerialProtocolClient | None = None
+
     try:
         profile = config.profiles[config.policy.profile]
 
@@ -52,10 +54,17 @@ def main() -> None:
         )
 
     except Exception:
-        if "protocol" in locals():
-            protocol.close()
+        if protocol is not None:
+            try:
+                protocol.close()
+            except Exception:
+                logger.exception("Failed to close serial protocol during startup cleanup")
 
-        gpu_monitor.close()
+        try:
+            gpu_monitor.close()
+        except Exception:
+            logger.exception("Failed to close GPU monitor during startup cleanup")
+
         raise
 
     daemon = FanDaemon(
