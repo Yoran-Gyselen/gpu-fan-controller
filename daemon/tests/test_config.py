@@ -240,3 +240,13 @@ def test_missing_configuration_file_raises_configuration_error(
 
     with pytest.raises(ConfigurationError, match="Failed to load configuration"):
         load_config(config_file)
+
+
+def test_empty_gpu_uuid_is_rejected():
+    config = make_config(gpu_uuid="")
+
+    with pytest.raises(
+        ConfigurationError,
+        match="GPU UUID must not be empty",
+    ):
+        _validate_config(config)

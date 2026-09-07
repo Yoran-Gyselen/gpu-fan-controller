@@ -19,6 +19,9 @@ DEFAULT_CONFIG_PATH = Path(__file__).parents[3] / "config" / "default.yaml"
 
 
 def _validate_config(config: Config) -> None:
+    if not config.gpu.uuid.strip():
+        raise ConfigurationError("GPU UUID must not be empty")
+
     if not config.controller.serial_port.strip():
         raise ConfigurationError("Serial port must not be empty")
 
