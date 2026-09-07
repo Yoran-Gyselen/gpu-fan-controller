@@ -31,7 +31,13 @@ class ProfileConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class GPUConfig:
+    uuid: str
+
+
+@dataclass(frozen=True, slots=True)
 class Config:
+    gpu: GPUConfig
     controller: ControllerConfig
     policy: PolicyConfig
     profiles: dict[FanProfile, ProfileConfig]

@@ -10,6 +10,7 @@ from .models import (
     Config,
     ControllerConfig,
     FanProfile,
+    GPUConfig,
     PolicyConfig,
     ProfileConfig,
 )
@@ -59,6 +60,10 @@ def _validate_config(config: Config) -> None:
 
 
 def _parse_config(data: dict[str, Any]) -> Config:
+    gpu = GPUConfig(
+        uuid=data["gpu"]["uuid"],
+    )
+
     controller = ControllerConfig(
         serial_port=data["controller"]["serial_port"],
         baudrate=data["controller"]["baudrate"],
@@ -90,6 +95,7 @@ def _parse_config(data: dict[str, Any]) -> Config:
         )
 
     config = Config(
+        gpu=gpu,
         controller=controller,
         policy=policy,
         profiles=profiles,

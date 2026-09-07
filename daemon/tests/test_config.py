@@ -6,6 +6,7 @@ from gpu_fanctl.config import (
     Config,
     ControllerConfig,
     FanProfile,
+    GPUConfig,
     PolicyConfig,
     ProfileConfig,
     load_config,
@@ -17,6 +18,7 @@ from gpu_fanctl.policy import CurvePoint
 
 def make_config(
     *,
+    gpu_uuid: str = "GPU-test-uuid",
     serial_port: str = "/dev/ttyACM0",
     baudrate: int = 115200,
     timeout: float = 1.0,
@@ -31,6 +33,9 @@ def make_config(
     ),
 ) -> Config:
     return Config(
+        gpu=GPUConfig(
+            uuid=gpu_uuid,
+        ),
         controller=ControllerConfig(
             serial_port=serial_port,
             baudrate=baudrate,

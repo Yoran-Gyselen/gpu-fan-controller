@@ -1,3 +1,6 @@
+gpu:
+  uuid: GPU-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+
 controller:
   serial_port: /dev/ttyACM0
   baudrate: 115200
