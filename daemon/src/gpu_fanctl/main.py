@@ -82,13 +82,6 @@ def main() -> None:
 
         raise
 
-    daemon = FanDaemon(
-        config=config,
-        gpu_monitor=gpu_monitor,
-        policy=policy,
-        controller=controller,
-    )
-
     def shutdown_handler(signum: int, _frame: FrameType | None) -> None:
         logger.info(
             "Received shutdown signal: %s",
