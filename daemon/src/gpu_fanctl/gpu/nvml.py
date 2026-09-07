@@ -29,14 +29,18 @@ class NVMLMonitor(GPUMonitor):
         logger.info("NVML initialized")
 
     def _find_gpu_by_uuid(self, gpu_uuid: str) -> pynvml.nvmlDevice_t:
-        device_count = pynvml.nvmlDeviceGetCount()
+        try:
+            device_count = pynvml.nvmlDeviceGetCount()
 
-        for index in range(device_count):
-            handle = pynvml.nvmlDeviceGetHandleByIndex(index)
-            current_uuid = pynvml.nvmlDeviceGetUUID(handle)
+            for index in range(device_count):
+                handle = pynvml.nvmlDeviceGetHandleByIndex(index)
+                current_uuid = pynvml.nvmlDeviceGetUUID(handle)
 
-            if current_uuid == gpu_uuid:
-                return handle
+                if current_uuid == gpu_uuid:
+                    return handle
+
+        except pynvml.NVMLError as exc:
+            raise GPUMonitorError("Failed to find GPU") from exc
 
         raise GPUMonitorError(f"GPU with UUID {gpu_uuid} not found")
 

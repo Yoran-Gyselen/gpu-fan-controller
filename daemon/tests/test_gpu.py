@@ -167,3 +167,21 @@ def test_nvml_monitor_raises_gpu_monitor_error_when_initialization_fails():
             match="Failed to initialize NVML",
         ):
             NVMLMonitor("GPU-target")
+
+
+def test_nvml_monitor_raises_gpu_monitor_error_when_gpu_enumeration_fails():
+    with (
+        patch("gpu_fanctl.gpu.nvml.pynvml.nvmlInit"),
+        patch(
+            "gpu_fanctl.gpu.nvml.pynvml.nvmlDeviceGetCount",
+            side_effect=pynvml.NVMLError("Enumeration failed"),
+        ),
+        patch("gpu_fanctl.gpu.nvml.pynvml.nvmlShutdown") as shutdown,
+    ):
+        with pytest.raises(
+            GPUMonitorError,
+            match="Failed to find GPU",
+        ):
+            NVMLMonitor("GPU-target")
+
+    shutdown.assert_called_once()
