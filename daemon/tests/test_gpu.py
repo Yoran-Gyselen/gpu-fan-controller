@@ -52,3 +52,52 @@ def test_nvml_read_raises_gpu_monitor_error():
     ):
         with pytest.raises(GPUMonitorError, match="Failed to read GPU telemetry"):
             monitor.read()
+
+
+def test_find_gpu_by_uuid_returns_matching_gpu():
+    monitor = object.__new__(NVMLMonitor)
+
+    handle_0 = "handle-0"
+    handle_1 = "handle-1"
+
+    with (
+        patch(
+            "gpu_fanctl.gpu.nvml.pynvml.nvmlDeviceGetCount",
+            return_value=2,
+        ),
+        patch(
+            "gpu_fanctl.gpu.nvml.pynvml.nvmlDeviceGetHandleByIndex",
+            side_effect=[handle_0, handle_1],
+        ),
+        patch(
+            "gpu_fanctl.gpu.nvml.pynvml.nvmlDeviceGetUUID",
+            side_effect=["GPU-other", "GPU-target"],
+        ),
+    ):
+        handle = monitor._find_gpu_by_uuid("GPU-target")
+
+    assert handle == handle_1
+
+
+def test_find_gpu_by_uuid_raises_when_gpu_is_not_found():
+    monitor = object.__new__(NVMLMonitor)
+
+    with (
+        patch(
+            "gpu_fanctl.gpu.nvml.pynvml.nvmlDeviceGetCount",
+            return_value=2,
+        ),
+        patch(
+            "gpu_fanctl.gpu.nvml.pynvml.nvmlDeviceGetHandleByIndex",
+            side_effect=["handle-0", "handle-1"],
+        ),
+        patch(
+            "gpu_fanctl.gpu.nvml.pynvml.nvmlDeviceGetUUID",
+            side_effect=["GPU-one", "GPU-two"],
+        ),
+    ):
+        with pytest.raises(
+            GPUMonitorError,
+            match="GPU-target",
+        ):
+            monitor._find_gpu_by_uuid("GPU-target")
