@@ -101,3 +101,57 @@ def test_find_gpu_by_uuid_raises_when_gpu_is_not_found():
             match="GPU-target",
         ):
             monitor._find_gpu_by_uuid("GPU-target")
+
+
+def test_nvml_monitor_initializes_and_selects_gpu():
+    with (
+        patch(
+            "gpu_fanctl.gpu.nvml.pynvml.nvmlInit",
+        ),
+        patch(
+            "gpu_fanctl.gpu.nvml.pynvml.nvmlDeviceGetCount",
+            return_value=1,
+        ),
+        patch(
+            "gpu_fanctl.gpu.nvml.pynvml.nvmlDeviceGetHandleByIndex",
+            return_value="handle-0",
+        ),
+        patch(
+            "gpu_fanctl.gpu.nvml.pynvml.nvmlDeviceGetUUID",
+            return_value="GPU-target",
+        ),
+        patch(
+            "gpu_fanctl.gpu.nvml.pynvml.nvmlShutdown",
+        ) as shutdown,
+    ):
+        monitor = NVMLMonitor("GPU-target")
+
+    assert monitor.handle == "handle-0"
+    shutdown.assert_not_called()
+
+
+def test_nvml_monitor_shuts_down_nvml_when_gpu_lookup_fails():
+    with (
+        patch(
+            "gpu_fanctl.gpu.nvml.pynvml.nvmlInit",
+        ),
+        patch(
+            "gpu_fanctl.gpu.nvml.pynvml.nvmlDeviceGetCount",
+            return_value=1,
+        ),
+        patch(
+            "gpu_fanctl.gpu.nvml.pynvml.nvmlDeviceGetHandleByIndex",
+            return_value="handle-0",
+        ),
+        patch(
+            "gpu_fanctl.gpu.nvml.pynvml.nvmlDeviceGetUUID",
+            return_value="GPU-other",
+        ),
+        patch(
+            "gpu_fanctl.gpu.nvml.pynvml.nvmlShutdown",
+        ) as shutdown,
+    ):
+        with pytest.raises(GPUMonitorError, match="GPU-target"):
+            NVMLMonitor("GPU-target")
+
+    shutdown.assert_called_once()
