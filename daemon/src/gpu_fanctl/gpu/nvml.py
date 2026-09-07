@@ -15,7 +15,10 @@ class NVMLMonitor(GPUMonitor):
     def __init__(self, gpu_uuid: str) -> None:
         logger.info("Initializing NVML")
 
-        pynvml.nvmlInit()
+        try:
+            pynvml.nvmlInit()
+        except pynvml.NVMLError as exc:
+            raise GPUMonitorError("Failed to initialize NVML") from exc
 
         try:
             self.handle = self._find_gpu_by_uuid(gpu_uuid)

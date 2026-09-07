@@ -155,3 +155,15 @@ def test_nvml_monitor_shuts_down_nvml_when_gpu_lookup_fails():
             NVMLMonitor("GPU-target")
 
     shutdown.assert_called_once()
+
+
+def test_nvml_monitor_raises_gpu_monitor_error_when_initialization_fails():
+    with patch(
+        "gpu_fanctl.gpu.nvml.pynvml.nvmlInit",
+        side_effect=pynvml.NVMLError("NVML unavailable"),
+    ):
+        with pytest.raises(
+            GPUMonitorError,
+            match="Failed to initialize NVML",
+        ):
+            NVMLMonitor("GPU-target")
