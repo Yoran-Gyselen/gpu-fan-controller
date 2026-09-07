@@ -22,7 +22,7 @@ class NVMLMonitor(GPUMonitor):
 
         try:
             self.handle = self._find_gpu_by_uuid(gpu_uuid)
-        except Exception:
+        except GPUMonitorError:
             pynvml.nvmlShutdown()
             raise
 
