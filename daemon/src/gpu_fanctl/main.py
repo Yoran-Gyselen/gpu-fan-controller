@@ -37,7 +37,7 @@ def main() -> None:
             ),
         )
 
-    gpu_monitor = NVMLMonitor()
+    gpu_monitor = NVMLMonitor(config.gpu.uuid)
 
     protocol: SerialProtocolClient | None = None
 

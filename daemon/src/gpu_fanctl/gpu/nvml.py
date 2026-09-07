@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 
 class NVMLMonitor(GPUMonitor):
-    def __init__(self) -> None:
+    def __init__(self, gpu_uuid: str) -> None:
         logger.info("Initializing NVML")
 
         pynvml.nvmlInit()
