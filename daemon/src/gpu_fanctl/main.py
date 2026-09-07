@@ -12,11 +12,7 @@ from gpu_fanctl.controller.serial_protocol import SerialProtocolClient
 from gpu_fanctl.daemon import FanDaemon
 from gpu_fanctl.gpu import NVMLMonitor
 from gpu_fanctl.logging import setup_logging
-from gpu_fanctl.policy import (
-    CurvePolicy,
-    FanCurve,
-)
-from gpu_fanctl.policy.hysteresis import HysteresisPolicy
+from gpu_fanctl.policy.factory import create_policy
 
 logger = logging.getLogger(__name__)
 
@@ -43,14 +39,7 @@ def main() -> None:
     protocol: SerialProtocolClient | None = None
 
     try:
-        profile = config.profiles[config.policy.profile]
-
-        curve = FanCurve(profile.curve)
-
-        policy = HysteresisPolicy(
-            policy=CurvePolicy(curve),
-            temperature_hysteresis=config.policy.temperature_hysteresis,
-        )
+        policy = create_policy(config)
 
         protocol = SerialProtocolClient(
             port=config.controller.serial_port,

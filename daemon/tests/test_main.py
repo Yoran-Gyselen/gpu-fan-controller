@@ -188,7 +188,7 @@ def test_main_overrides_configured_profile(config):
         patch("gpu_fanctl.main.load_config", return_value=config),
         patch("gpu_fanctl.main.NVMLMonitor"),
         patch("gpu_fanctl.main.SerialProtocolClient"),
-        patch("gpu_fanctl.main.FanCurve") as fan_curve_mock,
+        patch("gpu_fanctl.main.create_policy") as create_policy_mock,
         patch("gpu_fanctl.main.FanDaemon"),
         patch("gpu_fanctl.main.signal.signal"),
         patch(
@@ -198,4 +198,6 @@ def test_main_overrides_configured_profile(config):
     ):
         main()
 
-    fan_curve_mock.assert_called_once_with(config.profiles[FanProfile.PERFORMANCE].curve)
+    policy_config = create_policy_mock.call_args.args[0]
+
+    assert policy_config.policy.profile == FanProfile.PERFORMANCE

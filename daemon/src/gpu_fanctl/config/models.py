@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from enum import Enum, StrEnum
 
-from gpu_fanctl.policy import CurvePoint
+from gpu_fanctl.policy.models import CurvePoint
 
 
 class FanProfile(StrEnum, Enum):
