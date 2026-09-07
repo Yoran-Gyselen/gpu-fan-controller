@@ -16,6 +16,7 @@ from gpu_fanctl.policy import (
     CurvePolicy,
     FanCurve,
 )
+from gpu_fanctl.policy.hysteresis import HysteresisPolicy
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +47,10 @@ def main() -> None:
 
         curve = FanCurve(profile.curve)
 
-        policy = CurvePolicy(curve)
+        policy = HysteresisPolicy(
+            policy=CurvePolicy(curve),
+            temperature_hysteresis=config.policy.temperature_hysteresis,
+        )
 
         protocol = SerialProtocolClient(
             port=config.controller.serial_port,
