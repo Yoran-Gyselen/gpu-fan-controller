@@ -44,8 +44,8 @@ def _validate_config(config: Config) -> None:
         raise ConfigurationError(f"Unknown active profile: {config.policy.profile}")
 
     for profile, profile_config in config.profiles.items():
-        if not profile_config.curve:
-            raise ConfigurationError(f"Fan curve for {profile} must not be empty")
+        if len(profile_config.curve) < 2:
+            raise ConfigurationError(f"Fan curve for {profile} must contain at least two points")
 
         previous_temperature: int | None = None
 

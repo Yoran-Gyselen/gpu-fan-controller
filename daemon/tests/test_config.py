@@ -131,7 +131,20 @@ def test_pwm_out_of_range_is_rejected(pwm: int):
 def test_empty_curve_is_rejected():
     config = make_config(curve=())
 
-    with pytest.raises(ConfigurationError, match="must not be empty"):
+    with pytest.raises(
+        ConfigurationError,
+        match="must contain at least two points",
+    ):
+        _validate_config(config)
+
+
+def test_single_point_curve_is_rejected():
+    config = make_config(curve=(CurvePoint(40, 20),))
+
+    with pytest.raises(
+        ConfigurationError,
+        match="must contain at least two points",
+    ):
         _validate_config(config)
 
 
