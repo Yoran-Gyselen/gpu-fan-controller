@@ -114,10 +114,13 @@ class FanDaemon:
             return
 
         logger.info(
-            "Target PWM=%s%% RPM=%s STATE=%s",
-            command.pwm,
+            "GPU temp=%s°C | PWM target=%s%% | PWM output=%s%% | RPM=%s | state=%s | fault=%s",
+            gpu.temperature,
+            status.pwm_target,
+            status.pwm_output,
             status.rpm,
             status.state,
+            status.fault,
         )
 
     def should_update_pwm(

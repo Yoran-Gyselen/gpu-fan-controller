@@ -24,7 +24,12 @@ def test_daemon_update(
     assert fake_monitor.read_called
     assert fake_policy.last_gpu is not None
     assert fake_policy.last_gpu.temperature == 55
-    assert "Target PWM=50%" in caplog.text
+    assert "GPU temp=" in caplog.text
+    assert "PWM target=" in caplog.text
+    assert "PWM output=" in caplog.text
+    assert "RPM=" in caplog.text
+    assert "state=" in caplog.text
+    assert "fault=" in caplog.text
     assert fake_controller.commands[0].pwm == 50
     assert fake_controller.heartbeats == 1
 
