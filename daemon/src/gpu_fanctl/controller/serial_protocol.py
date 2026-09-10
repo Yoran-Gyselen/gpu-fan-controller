@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import logging
+
 import serial
 
 from gpu_fanctl.exceptions import ControllerCommunicationError
 
 from .protocol import ProtocolClient
+
+logger = logging.getLogger(__name__)
 
 
 class SerialProtocolClient(ProtocolClient):
@@ -32,27 +36,36 @@ class SerialProtocolClient(ProtocolClient):
                 timeout=self._timeout,
             )
         except serial.SerialException as exc:
-            raise ControllerCommunicationError(f"Failed to open serial port: {self._port}") from exc
+            raise ControllerCommunicationError(
+                f"Failed to open serial port {self._port}: {exc}"
+            ) from exc
 
     def send(
         self,
         message: str,
     ) -> str:
+        logger.debug("TX: %s", message)
+
         try:
             self._serial.write(f"{message}\n".encode("ascii"))
 
             response = self._serial.readline()
+            decoded_response = response.decode("ascii").strip()
 
-            return response.decode("ascii").strip()
+            logger.debug("RX: %s", decoded_response)
+
+            return decoded_response
 
         except (serial.SerialException, UnicodeDecodeError) as exc:
-            raise ControllerCommunicationError("Failed to communicate with fan controller") from exc
+            raise ControllerCommunicationError(
+                f"Failed to communicate with fan controller: {exc}"
+            ) from exc
 
     def reconnect(self) -> None:
         try:
             self._serial.close()
         except serial.SerialException as exc:
-            raise ControllerCommunicationError("Failed to close serial connection") from exc
+            raise ControllerCommunicationError(f"Failed to close serial connection: {exc}") from exc
 
         self._serial = self._open()
 
@@ -60,4 +73,4 @@ class SerialProtocolClient(ProtocolClient):
         try:
             self._serial.close()
         except serial.SerialException as exc:
-            raise ControllerCommunicationError("Failed to close serial connection") from exc
+            raise ControllerCommunicationError(f"Failed to close serial connection: {exc}") from exc

@@ -18,12 +18,12 @@ logger = logging.getLogger(__name__)
 
 
 def main() -> None:
-    setup_logging()
-
     cli_parser = create_parser()
     args = cli_parser.parse_args()
 
     config = load_config(args.config)
+
+    setup_logging(config.logging.level)
 
     if args.profile is not None:
         config = replace(

@@ -7,6 +7,7 @@ from gpu_fanctl.config import (
     ControllerConfig,
     FanProfile,
     GPUConfig,
+    LoggingConfig,
     PolicyConfig,
     ProfileConfig,
     load_config,
@@ -31,6 +32,7 @@ def make_config(
         CurvePoint(60, 50),
         CurvePoint(80, 100),
     ),
+    logging_level: str = "INFO",
 ) -> Config:
     return Config(
         gpu=GPUConfig(
@@ -50,13 +52,27 @@ def make_config(
         profiles={
             FanProfile.BALANCED: ProfileConfig(curve=curve),
         },
+        logging=LoggingConfig(
+            level=logging_level,
+        ),
     )
 
 
-def test_valid_config():
-    config = make_config()
+@pytest.mark.parametrize(
+    "level",
+    ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
+)
+def test_valid_logging_level(level: str) -> None:
+    config = make_config(logging_level=level)
 
     _validate_config(config)
+
+
+def test_invalid_logging_level_is_rejected() -> None:
+    config = make_config(logging_level="TRACE")
+
+    with pytest.raises(ConfigurationError, match="Invalid logging level"):
+        _validate_config(config)
 
 
 def test_empty_serial_port_is_rejected():
@@ -193,12 +209,15 @@ def test_invalid_yaml_raises_configuration_error(
         load_config(config_file)
 
 
-def test_missing_required_field_raises_configuration_error(
+def test_missing_logging_configuration_raises_configuration_error(
     tmp_path: Path,
 ):
     config_file = tmp_path / "config.yaml"
     config_file.write_text(
+        "gpu:\n"
+        "  uuid: GPU-test-uuid\n"
         "controller:\n"
+        "  serial_port: /dev/ttyACM0\n"
         "  baudrate: 115200\n"
         "  timeout: 1.0\n"
         "policy:\n"
@@ -263,3 +282,33 @@ def test_empty_gpu_uuid_is_rejected():
         match="GPU UUID must not be empty",
     ):
         _validate_config(config)
+
+
+def test_logging_level_is_normalized_to_uppercase(tmp_path: Path) -> None:
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(
+        "gpu:\n"
+        "  uuid: GPU-test-uuid\n"
+        "controller:\n"
+        "  serial_port: /dev/ttyACM0\n"
+        "  baudrate: 115200\n"
+        "  timeout: 1.0\n"
+        "policy:\n"
+        "  profile: balanced\n"
+        "  update_interval: 1\n"
+        "  temperature_hysteresis: 2\n"
+        "  pwm_threshold: 5\n"
+        "profiles:\n"
+        "  balanced:\n"
+        "    curve:\n"
+        "      - [40, 20]\n"
+        "      - [60, 50]\n"
+        "      - [80, 100]\n"
+        "logging:\n"
+        "  level: debug\n",
+        encoding="utf-8",
+    )
+
+    config = load_config(config_file)
+
+    assert config.logging.level == "DEBUG"

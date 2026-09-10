@@ -11,6 +11,11 @@ class FanProfile(StrEnum, Enum):
 
 
 @dataclass(frozen=True, slots=True)
+class LoggingConfig:
+    level: str
+
+
+@dataclass(frozen=True, slots=True)
 class ControllerConfig:
     serial_port: str
     baudrate: int
@@ -41,3 +46,4 @@ class Config:
     controller: ControllerConfig
     policy: PolicyConfig
     profiles: dict[FanProfile, ProfileConfig]
+    logging: LoggingConfig

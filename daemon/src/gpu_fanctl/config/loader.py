@@ -11,11 +11,20 @@ from .models import (
     ControllerConfig,
     FanProfile,
     GPUConfig,
+    LoggingConfig,
     PolicyConfig,
     ProfileConfig,
 )
 
 DEFAULT_CONFIG_PATH = Path(__file__).parents[3] / "config" / "default.yaml"
+
+VALID_LOGGING_LEVELS = {
+    "DEBUG",
+    "INFO",
+    "WARNING",
+    "ERROR",
+    "CRITICAL",
+}
 
 
 def _validate_config(config: Config) -> None:
@@ -42,6 +51,9 @@ def _validate_config(config: Config) -> None:
 
     if config.policy.profile not in config.profiles:
         raise ConfigurationError(f"Unknown active profile: {config.policy.profile}")
+
+    if config.logging.level not in VALID_LOGGING_LEVELS:
+        raise ConfigurationError(f"Invalid logging level: {config.logging.level}")
 
     for profile, profile_config in config.profiles.items():
         if len(profile_config.curve) < 2:
@@ -80,6 +92,10 @@ def _parse_config(data: dict[str, Any]) -> Config:
         pwm_threshold=data["policy"]["pwm_threshold"],
     )
 
+    logging_config = LoggingConfig(
+        level=str(data["logging"]["level"]).upper(),
+    )
+
     profiles = {}
 
     for name, profile_data in data["profiles"].items():
@@ -102,6 +118,7 @@ def _parse_config(data: dict[str, Any]) -> Config:
         controller=controller,
         policy=policy,
         profiles=profiles,
+        logging=logging_config,
     )
 
     _validate_config(config)

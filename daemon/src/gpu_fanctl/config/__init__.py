@@ -4,6 +4,7 @@ from .models import (
     ControllerConfig,
     FanProfile,
     GPUConfig,
+    LoggingConfig,
     PolicyConfig,
     ProfileConfig,
 )
@@ -13,6 +14,7 @@ __all__ = [
     "ControllerConfig",
     "FanProfile",
     "GPUConfig",
+    "LoggingConfig",
     "PolicyConfig",
     "ProfileConfig",
     "load_config",

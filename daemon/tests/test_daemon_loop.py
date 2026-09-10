@@ -13,7 +13,7 @@ def test_daemon_update(
     fake_controller,
     caplog,
 ):
-    caplog.set_level(logging.INFO)
+    caplog.set_level(logging.DEBUG)
 
     daemon = FanDaemon(
         config=config, gpu_monitor=fake_monitor, policy=fake_policy, controller=fake_controller
@@ -540,3 +540,24 @@ def test_recovery_wait_is_interruptible_by_shutdown(
         daemon._run_recovery_cycle()
 
     reconnect.assert_not_called()
+
+
+def test_daemon_update_does_not_log_telemetry_at_info(
+    config,
+    fake_monitor,
+    fake_policy,
+    fake_controller,
+    caplog,
+):
+    daemon = FanDaemon(
+        config=config,
+        gpu_monitor=fake_monitor,
+        policy=fake_policy,
+        controller=fake_controller,
+    )
+
+    caplog.set_level(logging.INFO)
+
+    daemon.update()
+
+    assert "GPU temp=" not in caplog.text

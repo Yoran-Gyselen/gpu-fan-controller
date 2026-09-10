@@ -108,12 +108,22 @@ class FanDaemon:
 
             status = self.controller.get_status()
 
-        except ControllerCommunicationError:
-            logger.exception("Fan controller communication failed")
+        except ControllerCommunicationError as exc:
+            logger.error(
+                "Fan controller communication failed: %s",
+                exc,
+            )
+
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.debug(
+                    "Fan controller communication failure details",
+                    exc_info=True,
+                )
+
             self._enter_recovery()
             return
 
-        logger.info(
+        logger.debug(
             "GPU temp=%s°C | PWM target=%s%% | PWM output=%s%% | RPM=%s | state=%s | fault=%s",
             gpu.temperature,
             status.pwm_target,
@@ -160,7 +170,7 @@ class FanDaemon:
 
         try:
             self.controller.reconnect()
-        except ControllerCommunicationError:
+        except ControllerCommunicationError as exc:
             self._recovery_attempt += 1
 
             delay = self.RECOVERY_DELAYS[
@@ -173,10 +183,16 @@ class FanDaemon:
             self._next_reconnect = time.monotonic() + delay
 
             logger.warning(
-                "Fan controller reconnect failed; next attempt in %.1f seconds",
+                "Fan controller reconnect failed: %s; next attempt in %.1f seconds",
+                exc,
                 delay,
-                exc_info=True,
             )
+
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.debug(
+                    "Fan controller reconnect failure details",
+                    exc_info=True,
+                )
 
             return
 
