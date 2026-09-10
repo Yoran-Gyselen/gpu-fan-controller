@@ -209,8 +209,17 @@ class FanDaemon:
 
         try:
             self.controller.apply(FanCommand(pwm=100))
-        except ControllerCommunicationError:
-            logger.exception("Failed to activate 100%% fan during shutdown")
+        except ControllerCommunicationError as exc:
+            logger.warning(
+                "Fan controller unavailable during shutdown: %s",
+                exc,
+            )
+
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.debug(
+                    "Fan shutdown communication failure details",
+                    exc_info=True,
+                )
 
         try:
             self.controller.close()

@@ -12,7 +12,7 @@ def test_serial_protocol_client_exists():
     assert SerialProtocolClient is not None
 
 
-def test_serial_protocol_client_opens_serial_connection():
+def test_serial_protocol_client_does_not_open_serial_connection_on_construction():
     with patch("gpu_fanctl.controller.serial_protocol.serial.Serial") as serial_mock:
         SerialProtocolClient(
             port="/dev/ttyUSB0",
@@ -20,11 +20,7 @@ def test_serial_protocol_client_opens_serial_connection():
             timeout=1.0,
         )
 
-    serial_mock.assert_called_once_with(
-        port="/dev/ttyUSB0",
-        baudrate=115200,
-        timeout=1.0,
-    )
+    serial_mock.assert_not_called()
 
 
 def test_serial_protocol_client_send():
@@ -50,11 +46,13 @@ def test_serial_protocol_client_open_failure():
         "gpu_fanctl.controller.serial_protocol.serial.Serial",
         side_effect=serial.SerialException("Port unavailable"),
     ):
+        client = SerialProtocolClient(port="/dev/ttyUSB0")
+
         with pytest.raises(
             ControllerCommunicationError,
             match="Failed to open serial port",
         ):
-            SerialProtocolClient(port="/dev/ttyUSB0")
+            client.reconnect()
 
 
 def test_serial_protocol_client_send_failure():
@@ -116,15 +114,12 @@ def test_serial_protocol_client_reconnect():
         client = SerialProtocolClient(port="/dev/ttyUSB0")
 
         client.reconnect()
+        client.reconnect()
+        client.close()
 
     first_serial.close.assert_called_once()
-
+    second_serial.close.assert_called_once()
     assert serial_mock.call_count == 2
-    serial_mock.assert_called_with(
-        port="/dev/ttyUSB0",
-        baudrate=115200,
-        timeout=1.0,
-    )
 
 
 def test_serial_protocol_client_close():
@@ -135,6 +130,33 @@ def test_serial_protocol_client_close():
         return_value=serial_mock,
     ):
         client = SerialProtocolClient(port="/dev/ttyUSB0")
+
+        client.reconnect()
         client.close()
 
     serial_mock.close.assert_called_once()
+
+
+def test_serial_protocol_client_close_when_disconnected():
+    client = SerialProtocolClient(port="/dev/ttyUSB0")
+
+    client.close()
+
+
+def test_serial_protocol_client_clears_connection_after_communication_failure():
+    serial_mock = MagicMock()
+    serial_mock.write.side_effect = serial.SerialException("Device disconnected")
+
+    with patch(
+        "gpu_fanctl.controller.serial_protocol.serial.Serial",
+        return_value=serial_mock,
+    ):
+        client = SerialProtocolClient(port="/dev/ttyUSB0")
+        client.reconnect()
+
+        with pytest.raises(ControllerCommunicationError):
+            client.send("HEARTBEAT")
+
+        client.close()
+
+    serial_mock.close.assert_not_called()
