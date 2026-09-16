@@ -1,0 +1,47 @@
+# License and Attribution
+
+This directory contains a modified derivative of a 3D model originally
+created by **Ali Mohammad** (Thingiverse username: `alawibaba`) and published
+on Thingiverse as:
+
+**Thingiverse Thing 4812903**
+
+https://www.thingiverse.com/thing:4812903
+
+The original work is licensed under the:
+
+**Creative Commons Attribution 4.0 International (CC BY 4.0)**
+
+https://creativecommons.org/licenses/by/4.0/
+
+## Original Work
+
+* **Author:** Ali Mohammad
+* **Thingiverse username:** `alawibaba`
+* **Original work:** Thingiverse Thing 4812903
+* **License:** Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+## Modifications
+
+The OpenSCAD source and generated models in this directory contain
+modifications made by:
+
+**Yoran Gyselen**
+
+These modifications were made for the `gpu-fan-controller` project.
+
+The original work remains subject to the terms and attribution requirements
+of the CC BY 4.0 license.
+
+## Scope
+
+This license notice applies specifically to the 3D model and related design
+files contained in this `hardware/shroud/` directory.
+
+It does not change the license of other parts of the `gpu-fan-controller`
+repository.
+
+For the full terms of the Creative Commons Attribution 4.0 International
+license, see:
+
+https://creativecommons.org/licenses/by/4.0/
