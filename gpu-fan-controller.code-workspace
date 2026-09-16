@@ -11,6 +11,9 @@
 		{
 			"name": "daemon",
 			"path": "daemon"
+		},
+		{
+			"path": "hardware"
 		}
 	],
 	"settings": {}
