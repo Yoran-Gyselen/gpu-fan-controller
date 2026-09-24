@@ -65,17 +65,45 @@ The shroud is intended to be printed in **PETG**.
 
 Print the shroud with the **fan mounting plate flat on the build plate**.
 
-This orientation is used by the included Cura project.
-
 ### Supports
 
-The included Cura configuration uses **tree supports with support placement
+The initial print configuration used **tree supports with support placement
 set to everywhere**.
+
+During the first print, one or more tree supports detached from the build
+plate. Cura continued printing the detached support structures, causing
+loose filament to interfere with and eventually detach additional supports.
+The print was stopped before the affected support structures were needed by
+the model.
+
+For the subsequent print, **normal supports** are being used instead of tree
+supports.
+
+### Print temperature and bed preparation
+
+The initial print used:
+
+* **Nozzle:** 215 °C
+* **Build plate:** 70 °C
+
+These were the temperatures recommended by Cura for the selected PETG
+configuration.
+
+Because support adhesion was insufficient during the initial print, the next
+print uses:
+
+* **Nozzle:** 240 °C
+* **Build plate:** 80 °C
+
+The build plate is also being cleaned more thoroughly, and extra attention is
+being given to bed leveling before printing.
+
+These settings are intended to improve first-layer and support adhesion.
 
 ### Slicer
 
-The included `.3mf` file was prepared using **Ultimaker Cura** and provides the
-reproducible slicing configuration for the included STL.
+The included `.3mf` file was prepared using **Ultimaker Cura** and provides
+the Cura slicing configuration for the Ender 3 Pro.
 
 Open the 3MF project in Cura and verify the selected printer and material
 before starting a print.
@@ -108,8 +136,8 @@ The STL should be regenerated whenever the OpenSCAD source is changed.
 
 The resulting STL can then be opened in Cura together with the appropriate
 printer configuration. The included
-`output/gpu_fan_shroud_ender3pro.3mf` provides the current Cura project for
-the Ender 3 Pro.
+`output/gpu_fan_shroud_ender3pro.3mf` provides the Cura project for the
+Ender 3 Pro.
 
 ## Attribution
 
