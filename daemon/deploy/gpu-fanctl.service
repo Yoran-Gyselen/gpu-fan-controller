@@ -1,0 +1,19 @@
+[Unit]
+Description=GPU Fan Controller
+After=local-fs.target
+Wants=local-fs.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/gpu-fan-controller/daemon
+
+ExecStart=/opt/gpu-fan-controller/daemon/.venv/bin/gpu-fanctl --config /etc/gpu-fanctl/config.yaml
+
+Restart=on-failure
+RestartSec=5s
+
+User=root
+Group=root
+
+[Install]
+WantedBy=multi-user.target
