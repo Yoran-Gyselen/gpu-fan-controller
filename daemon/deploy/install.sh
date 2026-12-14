@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
@@ -9,7 +8,7 @@ readonly CONFIG_FILE="${CONFIG_DIR}/config.yaml"
 readonly SERVICE_FILE="/etc/systemd/system/${APP_NAME}.service"
 
 readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-readonly DAEMON_DIR="${INSTALL_DIR}/daemon"
+readonly SOURCE_DAEMON="${SCRIPT_DIR}/daemon"
 readonly SOURCE_SERVICE="${SCRIPT_DIR}/deploy/${APP_NAME}.service"
 
 log() {
@@ -21,66 +20,114 @@ die() {
     exit 1
 }
 
-check_requirements() {
-    [[ "${EUID}" -eq 0 ]] || die "Run this script as root (sudo)."
+usage() {
+    cat <<EOF
+Usage: sudo ./install.sh [OPTION]
 
-    [[ -f "${SCRIPT_DIR}/daemon/pyproject.toml" ]] \
+Options:
+  --install       Install the application (default)
+  --update        Update the installed application
+  --uninstall     Remove the application, preserving configuration
+  --help          Show this help message
+EOF
+}
+
+check_requirements() {
+    [[ "${EUID}" -eq 0 ]] || die "Run this script as root."
+
+    command -v git >/dev/null 2>&1 || die "Git is required."
+    command -v uv >/dev/null 2>&1 || die "uv is required."
+    command -v systemctl >/dev/null 2>&1 || die "systemd is required."
+
+    [[ -f "${SOURCE_DAEMON}/pyproject.toml" ]] \
         || die "Could not find daemon/pyproject.toml."
 
-    [[ -f "${SCRIPT_DIR}/daemon/uv.lock" ]] \
+    [[ -f "${SOURCE_DAEMON}/uv.lock" ]] \
         || die "Could not find daemon/uv.lock."
 
     [[ -f "${SOURCE_SERVICE}" ]] \
         || die "Could not find ${SOURCE_SERVICE}."
-
-    command -v uv >/dev/null 2>&1 \
-        || die "uv is not installed. Install uv before continuing."
-
-    command -v systemctl >/dev/null 2>&1 \
-        || die "systemd is not available."
 }
 
-install_application() {
-    log "Preparing installation directories..."
+get_source_info() {
+    SOURCE_REMOTE="$(git -C "${SCRIPT_DIR}" remote get-url origin)" \
+        || die "Could not determine the source repository remote."
 
-    mkdir -p "${INSTALL_DIR}" "${CONFIG_DIR}"
+    SOURCE_BRANCH="$(git -C "${SCRIPT_DIR}" branch --show-current)"
 
-    log "Installing application files..."
+    [[ -n "${SOURCE_BRANCH}" ]] \
+        || die "Source checkout is in detached HEAD state."
 
-    # Keep the repository checkout as the installation source.
-    # This avoids copying files and preserves the Git repository.
-    if [[ "${SCRIPT_DIR}" != "${INSTALL_DIR}" ]]; then
-        if [[ -d "${INSTALL_DIR}/.git" ]]; then
-            die "An existing installation was found at ${INSTALL_DIR}. Run the installer from that checkout."
-        fi
-
-        if [[ -d "${INSTALL_DIR}" ]] && [[ -n "$(ls -A "${INSTALL_DIR}")" ]]; then
-            die "${INSTALL_DIR} already exists and is not an empty directory."
-        fi
-
-        rmdir "${INSTALL_DIR}" 2>/dev/null || true
-        ln -s "${SCRIPT_DIR}" "${INSTALL_DIR}"
+    if [[ -n "$(git -C "${SCRIPT_DIR}" status --porcelain)" ]]; then
+        die "Source repository has uncommitted changes. Commit or stash them first."
     fi
+}
 
+prepare_installation() {
+    log "Preparing installation..."
+
+    mkdir -p "${CONFIG_DIR}"
+
+    if [[ ! -d "${INSTALL_DIR}/.git" ]]; then
+        if [[ -e "${INSTALL_DIR}" ]]; then
+            die "${INSTALL_DIR} already exists and is not a Git repository."
+        fi
+
+        log "Cloning ${SOURCE_REMOTE}..."
+
+        git clone --no-hardlinks --branch "${SOURCE_BRANCH}" \
+            "${SCRIPT_DIR}" "${INSTALL_DIR}"
+
+        git -C "${INSTALL_DIR}" remote set-url origin "${SOURCE_REMOTE}"
+    else
+        log "Existing installation found."
+
+        local installed_remote
+        installed_remote="$(git -C "${INSTALL_DIR}" remote get-url origin)"
+
+        [[ "${installed_remote}" == "${SOURCE_REMOTE}" ]] \
+            || die "Installed repository has a different remote."
+
+        [[ "$(git -C "${INSTALL_DIR}" branch --show-current)" == "${SOURCE_BRANCH}" ]] \
+            || die "Installed repository is on a different branch."
+    fi
+}
+
+update_repository() {
+    log "Fetching latest changes..."
+
+    git -C "${INSTALL_DIR}" fetch origin "${SOURCE_BRANCH}"
+
+    log "Updating application..."
+
+    git -C "${INSTALL_DIR}" merge --ff-only "origin/${SOURCE_BRANCH}"
+}
+
+install_dependencies() {
     log "Installing Python dependencies..."
 
-    cd "${DAEMON_DIR}"
+    cd "${INSTALL_DIR}/daemon"
     uv sync --frozen --no-dev
+}
 
-    log "Installing configuration..."
-
+install_configuration() {
     if [[ ! -f "${CONFIG_FILE}" ]]; then
-        install -m 0640 \
-            "${DAEMON_DIR}/config/default.yaml" \
-            "${CONFIG_FILE}"
-        log "Created default configuration at ${CONFIG_FILE}."
-    else
-        log "Existing configuration preserved."
-    fi
+        log "Installing default configuration..."
 
+        install -m 0640 \
+            "${INSTALL_DIR}/daemon/config/default.yaml" \
+            "${CONFIG_FILE}"
+    else
+        log "Preserving existing configuration."
+    fi
+}
+
+install_service() {
     log "Installing systemd service..."
 
-    install -m 0644 "${SOURCE_SERVICE}" "${SERVICE_FILE}"
+    install -m 0644 \
+        "${INSTALL_DIR}/deploy/${APP_NAME}.service" \
+        "${SERVICE_FILE}"
 
     systemctl daemon-reload
     systemctl enable "${APP_NAME}.service"
@@ -91,23 +138,101 @@ start_service() {
 
     systemctl restart "${APP_NAME}.service"
 
-    sleep 2
-
     if systemctl is-active --quiet "${APP_NAME}.service"; then
-        log "Service started successfully."
+        log "Service is running."
     else
         systemctl status "${APP_NAME}.service" --no-pager || true
         die "Service failed to start. Check journalctl for details."
     fi
 }
 
-main() {
-    check_requirements
-    install_application
+install_application() {
+    get_source_info
+    prepare_installation
+    install_dependencies
+    install_configuration
+    install_service
     start_service
 
     log "Installation complete."
-    log "View logs with: journalctl -u ${APP_NAME} -f"
+}
+
+update_application() {
+    get_source_info
+
+    [[ -d "${INSTALL_DIR}/.git" ]] \
+        || die "No installation found at ${INSTALL_DIR}."
+
+    systemctl stop "${APP_NAME}.service"
+
+    if ! update_repository; then
+        log "Update failed. Attempting to restart the previous installation..."
+        systemctl start "${APP_NAME}.service" || true
+        die "Repository update failed."
+    fi
+
+    if ! install_dependencies; then
+        log "Dependency installation failed. Restarting service..."
+        systemctl start "${APP_NAME}.service" || true
+        die "Dependency installation failed."
+    fi
+
+    install_service
+    start_service
+
+    log "Update complete."
+}
+
+uninstall_application() {
+    log "Stopping and disabling service..."
+
+    systemctl disable --now "${APP_NAME}.service" || true
+
+    rm -f "${SERVICE_FILE}"
+    systemctl daemon-reload
+    systemctl reset-failed "${APP_NAME}.service" || true
+
+    log "Removing application..."
+
+    rm -rf "${INSTALL_DIR}"
+
+    log "Uninstallation complete."
+    log "Configuration was preserved at ${CONFIG_FILE}."
+}
+
+main() {
+    local action="--install"
+
+    if [[ $# -gt 1 ]]; then
+        usage
+        exit 1
+    fi
+
+    if [[ $# -eq 1 ]]; then
+        action="$1"
+    fi
+
+    case "${action}" in
+        --help)
+            usage
+            ;;
+        --install)
+            check_requirements
+            install_application
+            ;;
+        --update)
+            check_requirements
+            update_application
+            ;;
+        --uninstall)
+            [[ "${EUID}" -eq 0 ]] || die "Run this script as root."
+            uninstall_application
+            ;;
+        *)
+            usage
+            die "Unknown option: ${action}"
+            ;;
+    esac
 }
 
 main "$@"
